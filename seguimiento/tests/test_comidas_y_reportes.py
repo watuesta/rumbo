@@ -79,6 +79,36 @@ class ProteinaEnInicioYPerfilTests(TestCase):
         self.client.force_login(self.usuario)
         self.hoy = timezone.localdate()
 
+    def test_inicio_muestra_lo_que_falta_para_el_minimo(self):
+        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.ALMUERZO, calorias=700,
+                              proteina=Decimal("60"))
+        Comida.objects.create(usuario=self.usuario, fecha=self.hoy - timedelta(days=1), tipo=Tipo.ALMUERZO,
+                              calorias=700, proteina=Decimal("90"))
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.context["proteina_hoy"], Decimal("60"))
+        self.assertEqual(respuesta.context["proteina_faltan"], 48)
+        for seccion in ("Peso", "Hoy", "Esta semana"):
+            self.assertContains(respuesta, f">{seccion}</h2>")
+
+    def test_inicio_marca_el_minimo_cumplido(self):
+        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.ALMUERZO, calorias=700,
+                              proteina=Decimal("120"))
+        self.assertContains(self.client.get(reverse("inicio")), "llegaste al mínimo")
+
+    def test_boton_flotante_en_todas_las_secciones(self):
+        boton = f'class="fab" href="{reverse("hoy")}"'
+        for nombre in ("inicio", "historial", "graficas", "perfil", "cambiar_contrasena"):
+            self.assertContains(self.client.get(reverse(nombre)), boton, msg_prefix=nombre)
+
+    def test_sin_boton_flotante_en_las_paginas_de_un_dia(self):
+        comida = Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.ALMUERZO, calorias=700)
+        for url in (reverse("dia", args=[self.hoy.isoformat()]), reverse("editar_comida", args=[comida.pk])):
+            self.assertNotContains(self.client.get(url), 'class="fab"', msg_prefix=url)
+
+    def test_sin_boton_flotante_al_crear_el_perfil(self):
+        self.client.force_login(User.objects.create_user("nuevo"))
+        self.assertNotContains(self.client.get(reverse("perfil")), 'class="fab"')
+
     def test_perfil_calcula_con_el_ultimo_pesaje(self):
         RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, peso=Decimal("80.0"))
         respuesta = self.client.get(reverse("perfil"))

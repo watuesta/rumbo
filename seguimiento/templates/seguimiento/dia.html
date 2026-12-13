@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load formato %}
 {% block titulo %}{{ fecha|date:"j \d\e F"|lower }} · Rumbo{% endblock %}
+{% block boton_flotante %}{% endblock %}
 {% block contenido %}
 <header class="dia-cabecera">
   {% if anterior %}

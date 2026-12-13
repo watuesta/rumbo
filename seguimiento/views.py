@@ -100,6 +100,8 @@ def inicio(request):
     )
     peso = ultimo.peso if ultimo else perfil.peso_inicial
     consumidas = calorias_semana.get(hoy, 0)
+    proteina_hoy = suma_proteina(Comida.objects.filter(usuario=request.user, fecha=hoy))
+    proteina = calculos.proteina_objetivo(peso)
     calorias = calorias_del_perfil(perfil, peso)
     objetivo = calculos.objetivo_del_dia(calorias["objetivo"], activas_semana.get(hoy)) if calorias else None
     semana = (
@@ -121,6 +123,9 @@ def inicio(request):
             "objetivo": objetivo,
             "restan": objetivo - consumidas if objetivo is not None else None,
             "semana": semana,
+            "proteina": proteina,
+            "proteina_hoy": proteina_hoy or 0,
+            "proteina_faltan": max(proteina["minimo"] - (proteina_hoy or 0), 0),
         },
     )
 

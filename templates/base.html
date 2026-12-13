@@ -35,6 +35,12 @@
       </ul>
     {% endif %}
     {% block contenido %}{% endblock %}
+    {# Botón para registrar hoy. Las páginas de un día lo quitan: ya estás en un día. #}
+    {% block boton_flotante %}{% if user.is_authenticated and not nuevo %}
+    <a class="fab" href="{% url 'hoy' %}" aria-label="Registrar hoy" title="Registrar hoy">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.75" stroke-linecap="round"/></svg>
+    </a>
+    {% endif %}{% endblock %}
   </main>
 
   {% if user.is_authenticated %}

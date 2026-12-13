@@ -843,6 +843,39 @@ h2 {
   }
 }
 
+/* ---------- Inicio: secciones ---------- */
+
+.ruta .seccion-titulo {
+  margin-bottom: 0.75rem;
+}
+.hoy > .trayecto-extremos {
+  margin-top: 0.4rem;
+}
+
+/* Botón flotante para registrar hoy: siempre a mano, encima de las pestañas.
+   El anillo del color de fondo lo separa del contenido que pasa por debajo. */
+.fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  z-index: 11;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  box-shadow: 0 0 0 4px var(--fondo), 0 10px 24px rgb(0 0 0 / 0.35);
+  text-decoration: none;
+}
+.fab:active {
+  transform: scale(0.94);
+}
+.contenido:has(.fab) {
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+}
+
 /* ---------- Día: comidas por tipo ---------- */
 
 .comidas-grupo > * + * {

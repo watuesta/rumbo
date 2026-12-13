@@ -550,7 +550,9 @@ class CaloriasSemanaVistasTests(TestCase):
         dias = semana["dias_restantes"] + (1 if self.hoy > self.lunes else 0)
         self.assertEqual(semana["presupuesto"], objetivo * dias)
 
-    def test_sin_datos_del_perfil_no_hay_semana(self):
+    def test_sin_datos_del_perfil_no_hay_presupuesto_semanal(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertIsNone(respuesta.context["semana"])
-        self.assertNotContains(respuesta, "Esta semana")
+        # La sección queda con los pasos, sin el presupuesto de calorías.
+        self.assertContains(respuesta, "Esta semana")
+        self.assertNotContains(respuesta, "hasta el domingo")
