@@ -11,7 +11,8 @@
   {% endfor %}
 </nav>
 
-<section class="seccion">
+<div class="tablero tablero-graficas">
+<section class="seccion tablero-ancho">
   <h2>Peso</h2>
   {% if hay_peso %}
     <div class="grafica"><canvas id="grafica-peso" aria-label="Peso diario, promedio de 7 días y meta"></canvas></div>
@@ -46,7 +47,7 @@
   {% endif %}
 </section>
 
-<section class="seccion" aria-labelledby="titulo-medidas">
+<section class="seccion tablero-ancho" aria-labelledby="titulo-medidas">
   <h2 id="titulo-medidas">Medidas</h2>
   {% if datos.medidas %}
     <div class="chips" role="radiogroup" aria-label="Medida que muestra la gráfica">
@@ -63,7 +64,7 @@
   {% endif %}
 </section>
 
-<section class="seccion reportes" id="reportes" aria-labelledby="titulo-reportes">
+<section class="seccion tablero-ancho reportes" id="reportes" aria-labelledby="titulo-reportes">
   <h2 id="titulo-reportes">Reportes</h2>
   <p class="ruta-nota">Descarga tus datos para analizarlos en Excel u otra hoja de cálculo.</p>
   <form method="get" action="{% url 'reporte' %}" class="form reporte-form" novalidate>
@@ -99,6 +100,7 @@
     <p class="semana-nota">Los objetivos de kcal y proteína de cada día se calculan con tu peso y edad de hoy, igual que en la gráfica de calorías.</p>
   </form>
 </section>
+</div>
 
 {{ datos|json_script:"datos-graficas" }}
 {% endblock %}

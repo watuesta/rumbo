@@ -24,6 +24,7 @@
   {% endif %}
 </header>
 
+<div class="tablero tablero-dia">
 <form method="post" action="{% url 'dia' fecha.isoformat %}" class="form seccion" novalidate>
   {% csrf_token %}
   {% for e in form.non_field_errors %}<p class="form-error">{{ e }}</p>{% endfor %}
@@ -108,6 +109,7 @@
     <button type="submit" class="boton boton-secundario">Agregar comida</button>
   </form>
 </section>
+</div>
 
 {% if registro or comidas %}
   <form method="post" action="{% url 'borrar_dia' fecha.isoformat %}"

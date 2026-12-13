@@ -17,7 +17,8 @@
   <link rel="icon" href="{% static 'iconos/icono.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'iconos/apple-touch-icon.png' %}">
 </head>
-<body>
+<body{% if user.is_authenticated %} class="con-menu"{% endif %}>
+  <div class="lateral">
   <header class="barra">
     <a class="marca" href="{% url 'inicio' %}">
       <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 21 21 12 16.5 3 21z"/></svg>
@@ -27,21 +28,6 @@
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
     </button>
   </header>
-
-  <main class="contenido">
-    {% if messages %}
-      <ul class="mensajes" role="status">
-        {% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}
-      </ul>
-    {% endif %}
-    {% block contenido %}{% endblock %}
-    {# Botón para registrar hoy. Las páginas de un día lo quitan: ya estás en un día. #}
-    {% block boton_flotante %}{% if user.is_authenticated and not nuevo %}
-    <a class="fab" href="{% url 'hoy' %}" aria-label="Registrar hoy" title="Registrar hoy">
-      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.75" stroke-linecap="round"/></svg>
-    </a>
-    {% endif %}{% endblock %}
-  </main>
 
   {% if user.is_authenticated %}
     {% with ruta=request.resolver_match.url_name %}
@@ -65,6 +51,23 @@
     </nav>
     {% endwith %}
   {% endif %}
+  </div>
+
+  <main class="contenido">
+    {% if messages %}
+      <ul class="mensajes" role="status">
+        {% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% block contenido %}{% endblock %}
+    {# Botón para registrar hoy. Las páginas de un día lo quitan: ya estás en un día. #}
+    {% block boton_flotante %}{% if user.is_authenticated and not nuevo %}
+    <a class="fab" href="{% url 'hoy' %}" aria-label="Registrar hoy" title="Registrar hoy">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.75" stroke-linecap="round"/></svg>
+    </a>
+    {% endif %}{% endblock %}
+  </main>
+
 
   <script src="{% static 'js/tema.js' %}"></script>
   {% block scripts %}{% endblock %}

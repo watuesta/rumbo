@@ -11,7 +11,9 @@
   {% endif %}
 </div>
 
+<div class="tablero tablero-perfil">
 {% if not nuevo %}
+<div class="tablero-columna">
   <dl class="cifras">
     <div>
       <dt>Edad</dt>
@@ -62,8 +64,10 @@
       {{ proteina.g_kg_ideal|gramos }} g por kilo. Se recalcula con cada pesaje.
     </p>
   </section>
+</div>
 {% endif %}
 
+<div class="tablero-columna">
 <form method="post" class="form" novalidate>
   {% csrf_token %}
   <h2>Tus datos</h2>
@@ -97,4 +101,6 @@
 {% if user.is_staff %}
   <p><a href="{% url 'admin:index' %}">Administrar cuentas</a></p>
 {% endif %}
+</div>
+</div>
 {% endblock %}
