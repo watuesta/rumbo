@@ -58,7 +58,7 @@ class AislamientoTests(TestCase):
         self.beto = crear_usuario("beto")
         self.hoy = timezone.localdate()
         RegistroDiario.objects.create(usuario=self.beto, fecha=self.hoy, peso=Decimal("123.4"), pasos=4321)
-        self.comida_beto = Comida.objects.create(usuario=self.beto, fecha=self.hoy, calorias=777, descripcion="arepa")
+        self.comida_beto = Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.beto, fecha=self.hoy, calorias=777, descripcion="arepa")
         self.client.force_login(self.ana)
 
     def test_no_ve_datos_ajenos(self):
@@ -75,7 +75,7 @@ class AislamientoTests(TestCase):
         self.assertTrue(Comida.objects.filter(pk=self.comida_beto.pk).exists())
 
     def test_borrar_dia_solo_borra_lo_propio(self):
-        Comida.objects.create(usuario=self.ana, fecha=self.hoy, calorias=500)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.ana, fecha=self.hoy, calorias=500)
         self.client.post(reverse("borrar_dia", args=[self.hoy.isoformat()]))
         self.assertFalse(Comida.objects.filter(usuario=self.ana).exists())
         self.assertTrue(RegistroDiario.objects.filter(usuario=self.beto).exists())
@@ -166,8 +166,8 @@ class DiaTests(TestCase):
 
     def test_suma_calorias_del_dia(self):
         url = reverse("agregar_comida", args=[self.hoy.isoformat()])
-        self.client.post(url, {"calorias": "450", "descripcion": "Desayuno"})
-        self.client.post(url, {"calorias": "700"})
+        self.client.post(url, {"tipo": "1", "calorias": "450", "descripcion": "Desayuno"})
+        self.client.post(url, {"tipo": "3", "calorias": "700"})
         self.assertEqual(self.client.get(self.url).context["total_calorias"], 1150)
 
     def test_dia_futuro_no_existe(self):
@@ -193,7 +193,7 @@ class ResumenYGraficasTests(TestCase):
 
     def test_graficas_traen_un_valor_por_dia_del_rango(self):
         RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, peso=Decimal("88"), pasos=9000)
-        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, calorias=1200)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=1200)
         datos = self.client.get(reverse("graficas") + "?rango=30").context["datos"]
         self.assertEqual(len(datos["fechas"]), 30)
         self.assertEqual(datos["peso"][-1], 88.0)
@@ -218,22 +218,22 @@ class CorreccionesTests(TestCase):
         self.assertContains(respuesta, "85,5")
 
     def test_editar_comida_propia(self):
-        comida = Comida.objects.create(usuario=self.usuario, fecha=self.hoy, calorias=500)
-        respuesta = self.client.post(reverse("editar_comida", args=[comida.pk]), {"calorias": "650", "descripcion": "Almuerzo"})
+        comida = Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=500)
+        respuesta = self.client.post(reverse("editar_comida", args=[comida.pk]), {"tipo": "3", "calorias": "650", "descripcion": "Almuerzo"})
         self.assertRedirects(respuesta, reverse("dia", args=[self.hoy.isoformat()]))
         comida.refresh_from_db()
         self.assertEqual((comida.calorias, comida.descripcion), (650, "Almuerzo"))
 
     def test_descripcion_larga_de_comida(self):
         url = reverse("agregar_comida", args=[self.hoy.isoformat()])
-        self.client.post(url, {"calorias": "500", "descripcion": "a" * 250})
+        self.client.post(url, {"tipo": "1", "calorias": "500", "descripcion": "a" * 250})
         self.assertEqual(Comida.objects.get().descripcion, "a" * 250)
-        respuesta = self.client.post(url, {"calorias": "500", "descripcion": "a" * 251})
+        respuesta = self.client.post(url, {"tipo": "1", "calorias": "500", "descripcion": "a" * 251})
         self.assertContains(respuesta, "250 caracteres")
         self.assertEqual(Comida.objects.count(), 1)
 
     def test_no_puede_editar_comida_ajena(self):
-        ajena = Comida.objects.create(usuario=crear_usuario("beto"), fecha=self.hoy, calorias=500)
+        ajena = Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=crear_usuario("beto"), fecha=self.hoy, calorias=500)
         url = reverse("editar_comida", args=[ajena.pk])
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(self.client.post(url, {"calorias": "1"}).status_code, 404)
@@ -348,13 +348,13 @@ class CaloriasObjetivoVistasTests(TestCase):
         self.hoy = timezone.localdate()
 
     def test_inicio_muestra_lo_que_queda_del_objetivo(self):
-        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, calorias=600)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=600)
         contexto = self.client.get(reverse("inicio")).context
         self.assertEqual(contexto["consumidas"], 600)
         self.assertEqual(contexto["restan"], self.objetivo - 600)
 
     def test_dia_compara_el_total_con_el_objetivo(self):
-        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, calorias=3000)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=3000)
         respuesta = self.client.get(reverse("dia", args=[self.hoy.isoformat()]))
         # La app separa los miles con punto.
         objetivo = f"{self.objetivo:,}".replace(",", ".")
@@ -389,7 +389,7 @@ class CaloriasActivasTests(TestCase):
 
     def test_las_activas_se_suman_al_objetivo_del_dia(self):
         RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, calorias_activas=350)
-        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, calorias=500)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=500)
         respuesta = self.client.get(self.url)
         self.assertEqual(respuesta.context["objetivo"], self.objetivo + 350)
         self.assertContains(respuesta, "500 de " + f"{self.objetivo + 350:,}".replace(",", ".") + " kcal")
@@ -412,10 +412,10 @@ class GraficaCaloriasTests(TestCase):
         objetivo = completar_perfil(self.usuario)
         ayer = self.hoy - timedelta(days=1)
         RegistroDiario.objects.create(usuario=self.usuario, fecha=ayer, calorias_activas=400)
-        Comida.objects.create(usuario=self.usuario, fecha=ayer, calorias=objetivo + 300)
-        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, calorias=objetivo + 300)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=ayer, calorias=objetivo + 300)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=objetivo + 300)
         anteayer = self.hoy - timedelta(days=2)
-        Comida.objects.create(usuario=self.usuario, fecha=anteayer, calorias=objetivo + 300)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=anteayer, calorias=objetivo + 300)
         contexto = self.client.get(self.url).context
         self.assertEqual(contexto["datos"]["objetivo_calorias"][-2:], [objetivo + 400, objetivo])
         # Ayer las activas lo dejan dentro, anteayer se pasó y hoy no cuenta porque no ha terminado.
@@ -429,7 +429,7 @@ class GraficaCaloriasTests(TestCase):
         self.assertEqual(objetivos[-1], esperado["objetivo"])
 
     def test_sin_datos_del_perfil_no_hay_linea_de_objetivo(self):
-        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, calorias=1500)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=1500)
         respuesta = self.client.get(self.url)
         self.assertIsNone(respuesta.context["datos"]["objetivo_calorias"])
         self.assertContains(respuesta, "para ver tu objetivo en la gráfica")
@@ -538,11 +538,11 @@ class CaloriasSemanaVistasTests(TestCase):
 
     def test_suma_de_lunes_a_hoy_sin_la_semana_anterior(self):
         objetivo = completar_perfil(self.usuario)
-        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, calorias=700)
-        Comida.objects.create(usuario=self.usuario, fecha=self.lunes, calorias=400)
-        Comida.objects.create(usuario=self.usuario, fecha=self.lunes - timedelta(days=1), calorias=2500)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=700)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.lunes, calorias=400)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.lunes - timedelta(days=1), calorias=2500)
         otro = crear_usuario("eva")
-        Comida.objects.create(usuario=otro, fecha=self.hoy, calorias=900)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=otro, fecha=self.hoy, calorias=900)
         semana = self.client.get(reverse("inicio")).context["semana"]
         self.assertEqual(semana["consumidas"], 1100)
         self.assertEqual(semana["dias_restantes"], 7 - self.hoy.weekday())
@@ -550,7 +550,9 @@ class CaloriasSemanaVistasTests(TestCase):
         dias = semana["dias_restantes"] + (1 if self.hoy > self.lunes else 0)
         self.assertEqual(semana["presupuesto"], objetivo * dias)
 
-    def test_sin_datos_del_perfil_no_hay_semana(self):
+    def test_sin_datos_del_perfil_no_hay_presupuesto_semanal(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertIsNone(respuesta.context["semana"])
-        self.assertNotContains(respuesta, "Esta semana")
+        # La sección queda con los pasos, sin el presupuesto de calorías.
+        self.assertContains(respuesta, "Esta semana")
+        self.assertNotContains(respuesta, "hasta el domingo")

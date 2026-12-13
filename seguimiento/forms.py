@@ -159,9 +159,48 @@ class RegistroDiarioForm(forms.ModelForm):
 class ComidaForm(forms.ModelForm):
     class Meta:
         model = Comida
-        fields = ["calorias", "descripcion"]
-        labels = {"calorias": "Calorías", "descripcion": "Qué comiste"}
+        fields = ["tipo", "calorias", "proteina", "descripcion"]
+        field_classes = {"proteina": DecimalFlexible}
+        labels = {"tipo": "Comida del día", "calorias": "Calorías", "proteina": "Proteína (g)",
+                  "descripcion": "Qué comiste"}
         widgets = {
             "calorias": entero_widget(),
+            "proteina": decimal_widget("Opcional"),
             "descripcion": forms.Textarea(attrs={"rows": 2, "placeholder": "Opcional", "autocomplete": "off"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tipo"].choices = [("", "Elige"), *Comida.Tipo.choices]
+
+
+class ReporteForm(forms.Form):
+    """Qué reporte descargar, de qué fechas y en qué formato. Se envía por GET."""
+
+    CONTENIDOS = [
+        ("comidas", "Comidas"),
+        ("dias", "Por día"),
+        ("semanas", "Por semana"),
+        ("meses", "Por mes"),
+        ("tipos", "Por tipo de comida"),
+        ("todo", "Todo"),
+    ]
+    FORMATOS = [("xlsx", "Excel"), ("csv", "CSV")]
+
+    contenido = forms.ChoiceField(label="Qué descargar", choices=CONTENIDOS, widget=forms.RadioSelect)
+    desde = forms.DateField(label="Desde", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    hasta = forms.DateField(label="Hasta", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    formato = forms.ChoiceField(label="Formato", choices=FORMATOS, widget=forms.RadioSelect)
+
+    def clean(self):
+        datos = super().clean()
+        desde, hasta = datos.get("desde"), datos.get("hasta")
+        hoy = timezone.localdate()
+        if desde and hasta:
+            if desde > hasta:
+                raise forms.ValidationError("La fecha inicial debe ser anterior a la final.")
+            if desde < calculos.PRIMERA_FECHA or hasta > hoy:
+                raise forms.ValidationError("Elige fechas entre el año 2000 y hoy.")
+        if datos.get("contenido") == "todo" and datos.get("formato") == "csv":
+            raise forms.ValidationError("El reporte completo trae varias tablas: descárgalo en Excel.")
+        return datos

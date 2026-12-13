@@ -4,8 +4,11 @@ Funciones puras sobre fechas y números: no consultan la base de datos, así que
 se prueban sin fixtures.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
+
+# Fecha más antigua que se puede registrar o pedir en un reporte.
+PRIMERA_FECHA = date(2000, 1, 1)
 
 # Clave en la URL: (nombre en pantalla, días hacia atrás; None es todo).
 RANGOS = {"30": ("30 días", 30), "90": ("90 días", 90), "todo": ("Todo", None)}
@@ -154,3 +157,79 @@ def cambio_en_rango(valores):
         "mediciones": len(fechas),
         "cambio": valores[fechas[-1]] - valores[fechas[0]],
     }
+
+
+# Proteína: Mifflin-St Jeor da las calorías, no la proteína. En déficit se
+# recomienda al menos 1,2 g por kg de peso para conservar músculo; 1,6 g/kg es
+# una referencia más alta, útil si además se hace ejercicio de fuerza.
+PROTEINA_MINIMA_G_KG = Decimal("1.2")
+PROTEINA_IDEAL_G_KG = Decimal("1.6")
+
+
+def proteina_objetivo(peso):
+    """Gramos de proteína al día: mínimo e ideal según el peso. None sin peso."""
+    if peso is None:
+        return None
+    peso = Decimal(peso)
+    return {
+        "minimo": round(peso * PROTEINA_MINIMA_G_KG),
+        "ideal": round(peso * PROTEINA_IDEAL_G_KG),
+        "g_kg_minimo": PROTEINA_MINIMA_G_KG,
+        "g_kg_ideal": PROTEINA_IDEAL_G_KG,
+    }
+
+
+# Hora a partir de la cual se sugiere cada tipo de comida (los números son
+# los de Comida.Tipo). El formulario de hoy lo preselecciona; se puede cambiar.
+HORAS_POR_TIPO = [(18, 5), (15, 4), (12, 3), (10, 2), (0, 1)]
+
+
+def tipo_por_hora(hora):
+    """Tipo de comida que corresponde a una hora del día (0 a 23)."""
+    return next(tipo for desde, tipo in HORAS_POR_TIPO if hora >= desde)
+
+
+def inicio_de_periodo(fecha, periodo):
+    """Primer día de la semana (lunes) o del mes de `fecha`."""
+    if periodo == "semana":
+        return lunes_de(fecha)
+    if periodo == "mes":
+        return fecha.replace(day=1)
+    raise ValueError(f"Periodo desconocido: {periodo}")
+
+
+def _promedio(valores):
+    return sum(valores) / len(valores) if valores else None
+
+
+def resumen_por_periodo(dias, periodo):
+    """Agrupa filas diarias por semana o por mes.
+
+    `dias` es una lista de dicts ordenada por fecha, con las claves `fecha`,
+    `peso`, `pasos`, `calorias`, `proteina` y `proteina_minima` (None cuando no
+    hay dato). Devuelve un dict por periodo con datos, en orden.
+    """
+    grupos = {}
+    for dia in dias:
+        grupos.setdefault(inicio_de_periodo(dia["fecha"], periodo), []).append(dia)
+    resumen = []
+    for inicio, filas in sorted(grupos.items()):
+        con_comidas = [f for f in filas if f["calorias"] is not None]
+        con_proteina = [f for f in filas if f["proteina"] is not None]
+        pesos = [f["peso"] for f in filas if f["peso"] is not None]
+        pasos = [f["pasos"] for f in filas if f["pasos"] is not None]
+        resumen.append({
+            "inicio": inicio,
+            "dias_con_comidas": len(con_comidas),
+            "calorias_total": sum(f["calorias"] for f in con_comidas),
+            "calorias_promedio": _promedio([f["calorias"] for f in con_comidas]),
+            "proteina_promedio": _promedio([f["proteina"] for f in con_proteina]),
+            "dias_proteina_cumplida": sum(
+                1 for f in con_proteina
+                if f["proteina_minima"] is not None and f["proteina"] >= f["proteina_minima"]
+            ),
+            "peso_promedio": _promedio(pesos),
+            "cambio_peso": pesos[-1] - pesos[0] if pesos else None,
+            "pasos_promedio": _promedio(pasos),
+        })
+    return resumen

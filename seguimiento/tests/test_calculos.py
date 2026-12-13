@@ -171,3 +171,66 @@ class CambioEnRangoTests(SimpleTestCase):
 
     def test_sin_medidas_devuelve_none(self):
         self.assertIsNone(calculos.cambio_en_rango({}))
+
+
+class ProteinaObjetivoTests(SimpleTestCase):
+    def test_minimo_e_ideal_por_kilo(self):
+        resultado = calculos.proteina_objetivo(Decimal("90.0"))
+        self.assertEqual(resultado["minimo"], 108)  # 1,2 × 90
+        self.assertEqual(resultado["ideal"], 144)  # 1,6 × 90
+
+    def test_redondea_a_gramos_enteros(self):
+        self.assertEqual(calculos.proteina_objetivo(Decimal("72.4"))["minimo"], 87)  # 86,88
+
+    def test_sin_peso_devuelve_none(self):
+        self.assertIsNone(calculos.proteina_objetivo(None))
+
+
+class TipoPorHoraTests(SimpleTestCase):
+    def test_cada_franja_del_dia(self):
+        casos = {0: 1, 9: 1, 10: 2, 11: 2, 12: 3, 14: 3, 15: 4, 17: 4, 18: 5, 23: 5}
+        for hora, tipo in casos.items():
+            self.assertEqual(calculos.tipo_por_hora(hora), tipo, hora)
+
+
+def dia(fecha, peso=None, pasos=None, calorias=None, proteina=None, minima=100):
+    return {"fecha": fecha, "peso": peso, "pasos": pasos, "calorias": calorias, "proteina": proteina,
+            "proteina_minima": minima}
+
+
+class ResumenPorPeriodoTests(SimpleTestCase):
+    def setUp(self):
+        # Del domingo 8 al martes 17 de noviembre de 2026; los lunes son 2, 9 y 16.
+        self.dias = [
+            dia(date(2026, 11, 8), peso=Decimal("90.0"), calorias=2000, proteina=Decimal("80")),
+            dia(date(2026, 11, 9), peso=Decimal("89.6"), pasos=6000, calorias=1500, proteina=Decimal("110")),
+            dia(date(2026, 11, 11), pasos=8000),
+            dia(date(2026, 11, 13), peso=Decimal("89.0"), calorias=1700, proteina=Decimal("100")),
+            dia(date(2026, 11, 17), calorias=1600),
+        ]
+
+    def test_agrupa_por_semana_de_lunes_a_domingo(self):
+        semanas = calculos.resumen_por_periodo(self.dias, "semana")
+        self.assertEqual([s["inicio"] for s in semanas], [date(2026, 11, 2), date(2026, 11, 9), date(2026, 11, 16)])
+        media = semanas[1]
+        self.assertEqual(media["dias_con_comidas"], 2)
+        self.assertEqual(media["calorias_total"], 3200)
+        self.assertEqual(media["calorias_promedio"], 1600)
+        self.assertEqual(media["proteina_promedio"], Decimal("105"))
+        self.assertEqual(media["dias_proteina_cumplida"], 2)
+        self.assertEqual(media["cambio_peso"], Decimal("-0.6"))
+        self.assertEqual(media["pasos_promedio"], 7000)
+
+    def test_semana_sin_proteina_ni_peso(self):
+        ultima = calculos.resumen_por_periodo(self.dias, "semana")[-1]
+        self.assertIsNone(ultima["proteina_promedio"])
+        self.assertIsNone(ultima["peso_promedio"])
+        self.assertIsNone(ultima["cambio_peso"])
+        self.assertEqual(ultima["dias_proteina_cumplida"], 0)
+
+    def test_agrupa_por_mes(self):
+        dias = [*self.dias, dia(date(2026, 12, 1), calorias=1800)]
+        meses = calculos.resumen_por_periodo(dias, "mes")
+        self.assertEqual([m["inicio"] for m in meses], [date(2026, 11, 1), date(2026, 12, 1)])
+        self.assertEqual(meses[0]["calorias_total"], 6800)
+        self.assertEqual(meses[1]["dias_con_comidas"], 1)

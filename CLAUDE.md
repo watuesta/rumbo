@@ -26,6 +26,8 @@ alimentación y pasos, con gráficas. Se comparte con otra persona (mi hermana).
 - `seguimiento/calculos.py` tiene los cálculos puros (promedio móvil de 7 días,
   pasos de la semana, progreso hacia la meta). Las vistas consultan la base y
   les pasan dicts.
+- `seguimiento/reportes.py` arma las tablas de los reportes descargables y las
+  escribe en CSV o Excel (openpyxl); la vista `reporte` le pasa los datos.
 - Las vistas usan `perfil_requerido`, que exige login y un perfil creado.
   Toda consulta filtra por `usuario=request.user`.
 - Plantillas de Django sin frameworks: `templates/` (base, login) y

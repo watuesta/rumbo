@@ -232,3 +232,22 @@
   dibujar();
   document.addEventListener("rumbo:tema", dibujar);
 })();
+
+// Reportes: atajo para pedir desde el primer registro y, como "Todo" trae
+// varias tablas, solo se ofrece en Excel.
+(function () {
+  var form = document.querySelector(".reporte-form");
+  if (!form) return;
+  var atajo = form.querySelector("[data-desde]");
+  atajo.addEventListener("click", function () {
+    form.elements.desde.value = atajo.dataset.desde;
+  });
+  function revisarFormato() {
+    var todo = form.elements.contenido.value === "todo";
+    var csv = form.querySelector('input[name="formato"][value="csv"]');
+    csv.disabled = todo;
+    if (todo && csv.checked) form.querySelector('input[name="formato"][value="xlsx"]').checked = true;
+  }
+  form.addEventListener("change", revisarFormato);
+  revisarFormato();
+})();

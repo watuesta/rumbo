@@ -12,6 +12,7 @@ urlpatterns = [
     path("comida/<int:pk>/borrar/", views.borrar_comida, name="borrar_comida"),
     path("historial/", views.historial, name="historial"),
     path("graficas/", views.graficas, name="graficas"),
+    path("graficas/reporte/", views.reporte, name="reporte"),
     path("perfil/", views.perfil, name="perfil"),
     path("perfil/contrasena/", views.CambiarContrasena.as_view(), name="cambiar_contrasena"),
 ]

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Editar comida · Rumbo{% endblock %}
+{% block boton_flotante %}{% endblock %}
 {% block contenido %}
 <div>
   <h1>Editar comida</h1>
@@ -9,7 +10,9 @@
 <form method="post" class="form" novalidate>
   {% csrf_token %}
   <div class="campos">
+    {% include "campo.html" with campo=form.tipo ancho=True %}
     {% include "campo.html" with campo=form.calorias %}
+    {% include "campo.html" with campo=form.proteina %}
     {% include "campo.html" with campo=form.descripcion ancho=True %}
   </div>
   <button type="submit" class="boton">Guardar comida</button>

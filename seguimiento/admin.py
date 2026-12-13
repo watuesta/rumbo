@@ -17,6 +17,6 @@ class RegistroDiarioAdmin(admin.ModelAdmin):
 
 @admin.register(Comida)
 class ComidaAdmin(admin.ModelAdmin):
-    list_display = ["usuario", "fecha", "calorias", "descripcion"]
-    list_filter = ["usuario"]
+    list_display = ["usuario", "fecha", "tipo", "calorias", "proteina", "descripcion"]
+    list_filter = ["usuario", "tipo"]
     date_hierarchy = "fecha"

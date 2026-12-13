@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% load formato %}
 {% block contenido %}
-<section class="ruta" aria-label="Tu avance">
-  <h1 class="ruta-quien">{{ nombre }}{% if edad is not None %} <span>{{ edad }} años</span>{% endif %}</h1>
+<h1 class="ruta-quien">{{ nombre }}{% if edad is not None %} <span>{{ edad }} años</span>{% endif %}</h1>
+
+<div class="tablero tablero-inicio">
+<section class="ruta" aria-labelledby="titulo-peso">
+  <div class="seccion-titulo">
+    <h2 id="titulo-peso">Peso</h2>
+    <span>{% if ultimo %}pesaje del {{ ultimo.fecha|date:"j \d\e F"|lower }}{% else %}peso inicial{% endif %}</span>
+  </div>
   <p class="ruta-cifra">{{ peso_actual|kg }}<small>kg</small></p>
-  <p class="ruta-nota">
-    {% if ultimo %}Último pesaje: {{ ultimo.fecha|date:"j \d\e F"|lower }}{% else %}Peso inicial. Registra tu primer pesaje.{% endif %}
-  </p>
+  {% if not ultimo %}<p class="ruta-nota">Registra tu primer pesaje.</p>{% endif %}
 
   <div class="trayecto" style="--progreso: {{ progreso.fraccion|stringformat:'.3f' }}" role="img"
        aria-label="Llevas {{ progreso.perdidos|kg }} kg de {{ perfil.peso_inicial|kg }} a {{ perfil.peso_meta|kg }} kg">
@@ -24,73 +28,100 @@
   </p>
 </section>
 
-<dl class="cifras">
-  <div>
-    <dt>Pasos esta semana</dt>
-    <dd>
-      {% if promedio_pasos is not None %}{{ promedio_pasos }}{% else %}–{% endif %}
-      <small>promedio diario</small>
-    </dd>
-  </div>
-  <div>
-    <dt>Meta diaria</dt>
-    <dd>{{ perfil.meta_pasos }}<small>pasos</small></dd>
-  </div>
-  <div>
-    <dt>Calorías hoy</dt>
-    <dd>{{ consumidas }}<small>kcal consumidas</small></dd>
-  </div>
-  <div>
-    {% if calorias %}
-      <dt>{% if restan >= 0 %}Te quedan{% else %}Te pasaste{% endif %}</dt>
-      <dd>{{ restan|absoluto }}<small>de {{ objetivo }} kcal</small></dd>
-    {% else %}
-      <dt>Objetivo</dt>
-      <dd>–<small><a href="{% url 'perfil' %}">Completa tu perfil</a></small></dd>
-    {% endif %}
-  </div>
-</dl>
-
-{% if semana %}
-<section class="seccion semana" aria-labelledby="semana-titulo">
+<div class="tablero-columna">
+<section class="seccion hoy" aria-labelledby="titulo-hoy">
   <div class="seccion-titulo">
-    <h2 id="semana-titulo">Esta semana</h2>
-    <span>{{ semana.lunes|date:"j M"|lower }} – {{ semana.domingo|date:"j M"|lower }}</span>
+    <h2 id="titulo-hoy">Hoy</h2>
+    <span>{% now "l j \d\e F" as fecha_hoy %}{{ fecha_hoy|lower }}</span>
   </div>
-
-  <div class="medidor{% if semana.restan < 0 %} medidor-pasado{% endif %}"
-       style="--uso: {% widthratio semana.consumidas semana.presupuesto 100 %}%" role="img"
-       aria-label="{{ semana.consumidas }} de {{ semana.presupuesto }} kcal de la semana"></div>
-  <div class="trayecto-extremos"><span>Lunes</span><span>Domingo</span></div>
 
   <dl class="cifras">
     <div>
-      <dt>Consumidas</dt>
-      <dd>{{ semana.consumidas }}<small>de {{ semana.presupuesto }} kcal</small></dd>
+      <dt>Calorías</dt>
+      <dd>{{ consumidas }}<small>kcal consumidas</small></dd>
     </div>
     <div>
-      <dt>{% if semana.restan >= 0 %}Te quedan{% else %}Te pasaste{% endif %}</dt>
-      <dd>{{ semana.restan|absoluto }}<small>{% if semana.restan >= 0 %}kcal hasta el domingo{% else %}kcal sobre el presupuesto{% endif %}</small></dd>
+      {% if calorias %}
+        <dt>{% if restan >= 0 %}Te quedan{% else %}Te pasaste{% endif %}</dt>
+        <dd>{{ restan|absoluto }}<small>de {{ objetivo }} kcal</small></dd>
+      {% else %}
+        <dt>Objetivo</dt>
+        <dd>–<small><a href="{% url 'perfil' %}">Completa tu perfil</a></small></dd>
+      {% endif %}
+    </div>
+    <div>
+      <dt>Proteína</dt>
+      <dd>{{ proteina_hoy|gramos }} g<small>de {{ proteina.minimo }} g mínimo</small></dd>
+    </div>
+    <div>
+      {% if proteina_faltan %}
+        <dt>Te faltan</dt>
+        <dd>{{ proteina_faltan|gramos }} g<small>para el mínimo</small></dd>
+      {% else %}
+        <dt>Proteína</dt>
+        <dd>Cumplida<small>llegaste al mínimo</small></dd>
+      {% endif %}
     </div>
   </dl>
 
-  {% if semana.restan >= 0 %}
-    <p class="semana-dia">
-      {% if semana.dias_restantes == 1 %}Hoy cierras la semana con {{ semana.por_dia }} kcal disponibles.{% else %}Puedes comer unas {{ semana.por_dia }} kcal por día durante los {{ semana.dias_restantes }} días que quedan.{% endif %}
-    </p>
-    {% if semana.por_dia < calorias.minimo %}
-      <p class="semana-nota">Es menos de {{ calorias.minimo }} kcal por día, el mínimo seguro. No bajes de ahí para compensar.</p>
+  <div class="medidor" style="--uso: {% widthratio proteina_hoy proteina.minimo 100 %}%" role="img"
+       aria-label="{{ proteina_hoy|gramos }} de {{ proteina.minimo }} g de proteína mínima"></div>
+  <div class="trayecto-extremos"><span>Proteína de hoy</span><span>{{ proteina.minimo }} g</span></div>
+</section>
+
+<section class="seccion semana" aria-labelledby="semana-titulo">
+  <div class="seccion-titulo">
+    <h2 id="semana-titulo">Esta semana</h2>
+    {% if semana %}<span>{{ semana.lunes|date:"j M"|lower }} – {{ semana.domingo|date:"j M"|lower }}</span>{% endif %}
+  </div>
+
+  <dl class="cifras">
+    <div>
+      <dt>Pasos</dt>
+      <dd>
+        {% if promedio_pasos is not None %}{{ promedio_pasos }}{% else %}–{% endif %}
+        <small>promedio diario</small>
+      </dd>
+    </div>
+    <div>
+      <dt>Meta diaria</dt>
+      <dd>{{ perfil.meta_pasos }}<small>pasos</small></dd>
+    </div>
+    {% if semana %}
+      <div>
+        <dt>Calorías</dt>
+        <dd>{{ semana.consumidas }}<small>de {{ semana.presupuesto }} kcal</small></dd>
+      </div>
+      <div>
+        <dt>{% if semana.restan >= 0 %}Te quedan{% else %}Te pasaste{% endif %}</dt>
+        <dd>{{ semana.restan|absoluto }}<small>{% if semana.restan >= 0 %}kcal hasta el domingo{% else %}kcal sobre el presupuesto{% endif %}</small></dd>
+      </div>
     {% endif %}
-  {% else %}
-    <p class="semana-dia">Ya pasaste el presupuesto de la semana. El lunes empieza uno nuevo.</p>
-  {% endif %}
-  {% if semana.dias_sin_comidas %}
-    <p class="semana-nota">
-      {{ semana.dias_sin_comidas }} día{{ semana.dias_sin_comidas|pluralize }} sin comidas registradas no cuenta{{ semana.dias_sin_comidas|pluralize:"n" }} en el presupuesto.
-    </p>
+  </dl>
+
+  {% if semana %}
+    <div class="medidor{% if semana.restan < 0 %} medidor-pasado{% endif %}"
+         style="--uso: {% widthratio semana.consumidas semana.presupuesto 100 %}%" role="img"
+         aria-label="{{ semana.consumidas }} de {{ semana.presupuesto }} kcal de la semana"></div>
+    <div class="trayecto-extremos"><span>Lunes</span><span>Domingo</span></div>
+
+    {% if semana.restan >= 0 %}
+      <p class="semana-dia">
+        {% if semana.dias_restantes == 1 %}Hoy cierras la semana con {{ semana.por_dia }} kcal disponibles.{% else %}Puedes comer unas {{ semana.por_dia }} kcal por día durante los {{ semana.dias_restantes }} días que quedan.{% endif %}
+      </p>
+      {% if semana.por_dia < calorias.minimo %}
+        <p class="semana-nota">Es menos de {{ calorias.minimo }} kcal por día, el mínimo seguro. No bajes de ahí para compensar.</p>
+      {% endif %}
+    {% else %}
+      <p class="semana-dia">Ya pasaste el presupuesto de la semana. El lunes empieza uno nuevo.</p>
+    {% endif %}
+    {% if semana.dias_sin_comidas %}
+      <p class="semana-nota">
+        {{ semana.dias_sin_comidas }} día{{ semana.dias_sin_comidas|pluralize }} sin comidas registradas no cuenta{{ semana.dias_sin_comidas|pluralize:"n" }} en el presupuesto.
+      </p>
+    {% endif %}
   {% endif %}
 </section>
-{% endif %}
-
-<a class="boton boton-grande" href="{% url 'hoy' %}">Registrar hoy</a>
+</div>
+</div>
 {% endblock %}

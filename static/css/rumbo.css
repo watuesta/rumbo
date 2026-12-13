@@ -842,3 +842,272 @@ h2 {
     display: none;
   }
 }
+
+/* ---------- Barra lateral (solo escritorio) ---------- */
+
+/* En el celular la envoltura no existe para el diseño: la barra queda arriba y
+   las pestañas abajo, como siempre. */
+.lateral {
+  display: contents;
+}
+
+/* ---------- Tableros: columnas en escritorio, una columna en el celular ---------- */
+
+.tablero,
+.tablero-columna {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+.tablero-columna > * {
+  min-width: 0;
+}
+.tablero-inicio {
+  gap: 2.25rem;
+}
+
+/* ---------- Inicio: secciones ---------- */
+
+.ruta .seccion-titulo {
+  margin-bottom: 0.75rem;
+}
+.hoy > .trayecto-extremos {
+  margin-top: 0.4rem;
+}
+
+/* Botón flotante para registrar hoy: siempre a mano, encima de las pestañas.
+   El anillo del color de fondo lo separa del contenido que pasa por debajo. */
+.fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  z-index: 11;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--acento);
+  color: var(--sobre-acento);
+  box-shadow: 0 0 0 4px var(--fondo), 0 10px 24px rgb(0 0 0 / 0.35);
+  text-decoration: none;
+}
+.fab:active {
+  transform: scale(0.94);
+}
+.contenido:has(.fab) {
+  padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+}
+
+/* ---------- Día: comidas por tipo ---------- */
+
+.comidas-grupo > * + * {
+  margin-top: 0.35rem;
+}
+.lista-grupo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tenue);
+}
+.comida-cifras {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.comida-cifras small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+/* ---------- Gráficas: reportes ---------- */
+
+.opciones {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.opciones legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--tenue);
+}
+/* Radios con forma de chip: el input queda accesible pero invisible. */
+.chip-opcion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.chip-opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.chip-opcion:has(input:checked) {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+}
+.chip-opcion:has(input:focus-visible) {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+.chip-opcion:has(input:disabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.reporte-ayuda {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.reporte-ayuda dt {
+  font-weight: 600;
+}
+.reporte-ayuda dd {
+  margin: 0;
+  color: var(--tenue);
+}
+.reporte-form .boton-texto {
+  padding: 0;
+}
+
+/* ---------- Escritorio ---------- */
+
+@media (min-width: 1024px) {
+  body.con-menu {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: start;
+  }
+  .con-menu .lateral {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    padding: 1.5rem 1rem;
+    border-right: 1px solid var(--linea);
+  }
+  .con-menu .barra {
+    max-width: none;
+    margin: 0;
+    padding: 0 0.25rem 0 0.75rem;
+  }
+  .con-menu .pestanas {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .con-menu .pestanas a {
+    flex-direction: row;
+    gap: 0.85rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.75rem;
+    font-size: 1.0625rem;
+    color: var(--texto);
+  }
+  .con-menu .pestanas a:hover {
+    background: var(--superficie);
+  }
+  .con-menu .pestanas a[aria-current="page"] {
+    background: var(--exito-fondo);
+    color: var(--acento-texto);
+    font-weight: 700;
+  }
+
+  .con-menu .contenido {
+    max-width: 76rem;
+    width: 100%;
+    padding: 2.5rem 3rem 4rem;
+  }
+  .con-menu .contenido:has(.fab) {
+    padding-bottom: 8rem;
+  }
+
+  .fab {
+    right: 2.5rem;
+    bottom: 2.5rem;
+    width: 4.25rem;
+    height: 4.25rem;
+  }
+
+  .tablero-inicio,
+  .tablero-dia,
+  .tablero-perfil {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2.5rem 4rem;
+    align-items: start;
+  }
+  .tablero-inicio {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .tablero-inicio .ruta {
+    position: sticky;
+    top: 2.5rem;
+  }
+  .tablero-perfil > :only-child {
+    grid-column: 1 / -1;
+    max-width: 36rem;
+  }
+
+  .tablero-graficas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.75rem 3rem;
+  }
+  .tablero-ancho {
+    grid-column: 1 / -1;
+  }
+  .grafica {
+    height: 18rem;
+  }
+  .tablero-ancho .grafica {
+    height: 21rem;
+  }
+  .segmentos {
+    max-width: 24rem;
+  }
+
+  .reporte-ayuda {
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 0.75rem 2rem;
+  }
+  .reporte-form .campos {
+    max-width: 32rem;
+  }
+  .reporte-form .boton {
+    max-width: 20rem;
+  }
+
+  .dia-cabecera {
+    max-width: 36rem;
+  }
+
+  .historial a {
+    grid-template-columns: 17rem minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+  .historial .datos {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .historial .peso {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .historial li:hover {
+    background: var(--superficie);
+  }
+  .lista.historial li {
+    padding-inline: 0.75rem;
+  }
+}
