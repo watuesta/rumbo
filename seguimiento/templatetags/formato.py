@@ -18,3 +18,9 @@ def kg_abs(valor):
 @register.filter
 def absoluto(valor):
     return "" if valor is None else abs(valor)
+
+
+@register.filter
+def gramos(valor):
+    """Gramos sin decimal si es entero y con uno si no: 85 o 85,5."""
+    return "" if valor is None else floatformat(valor, -1)

@@ -79,16 +79,34 @@ class RegistroDiario(models.Model):
 
 
 class Comida(models.Model):
+    class Tipo(models.IntegerChoices):
+        # Números en el orden del día: ordenar por tipo es ordenar por hora.
+        DESAYUNO = 1, "Desayuno"
+        MEDIA_MANANA = 2, "Media mañana"
+        ALMUERZO = 3, "Almuerzo"
+        MEDIA_TARDE = 4, "Media tarde"
+        CENA = 5, "Cena"
+
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="comidas")
     fecha = models.DateField()
+    tipo = models.PositiveSmallIntegerField(choices=Tipo.choices)
     calorias = models.PositiveIntegerField(validators=[MinValueValidator(1), MaxValueValidator(10_000)])
+    # Opcional: las comidas anteriores no la tienen y no siempre se conoce.
+    proteina = models.DecimalField(
+        "proteína (g)",
+        max_digits=4,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(500)],
+    )
     descripcion = models.CharField("descripción", max_length=250, blank=True)
     creada = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = "comida"
         verbose_name_plural = "comidas"
-        ordering = ["fecha", "creada"]
+        ordering = ["fecha", "tipo", "creada"]
         indexes = [models.Index(fields=["usuario", "fecha"])]
 
     def __str__(self):

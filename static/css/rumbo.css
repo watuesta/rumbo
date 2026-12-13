@@ -842,3 +842,24 @@ h2 {
     display: none;
   }
 }
+
+/* ---------- Día: comidas por tipo ---------- */
+
+.comidas-grupo > * + * {
+  margin-top: 0.35rem;
+}
+.lista-grupo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tenue);
+}
+.comida-cifras {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.comida-cifras small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}

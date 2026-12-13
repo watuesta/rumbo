@@ -38,10 +38,30 @@
       </dl>
       <p class="ruta-nota">
         Comer menos de {{ calorias.mantenimiento }} kcal al día ya es déficit. El objetivo resta
-        {{ calorias.deficit }} kcal, sin bajar de {{ calorias.minimo }} kcal. Se calcula con tu peso actual.
+        {{ calorias.deficit }} kcal, sin bajar de {{ calorias.minimo }} kcal. Se calcula con tu peso actual
+        y la fórmula de Mifflin-St Jeor.
       </p>
     </section>
   {% endif %}
+
+  <section class="seccion" aria-labelledby="titulo-proteina">
+    <h2 id="titulo-proteina">Proteína al día</h2>
+    <dl class="cifras">
+      <div>
+        <dt>Mínimo</dt>
+        <dd>{{ proteina.minimo }}<small>g</small></dd>
+      </div>
+      <div>
+        <dt>Ideal</dt>
+        <dd>{{ proteina.ideal }}<small>g</small></dd>
+      </div>
+    </dl>
+    <p class="ruta-nota">
+      En déficit, comer al menos {{ proteina.g_kg_minimo|gramos }} g de proteína por kilo ayuda a no perder músculo:
+      {{ proteina.g_kg_minimo|gramos }} × {{ peso_actual|kg }} kg = {{ proteina.minimo }} g. Si entrenas fuerza, apunta a
+      {{ proteina.g_kg_ideal|gramos }} g por kilo. Se recalcula con cada pesaje.
+    </p>
+  </section>
 {% endif %}
 
 <form method="post" class="form" novalidate>

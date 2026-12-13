@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load formato %}
 {% block titulo %}{{ fecha|date:"j \d\e F"|lower }} · Rumbo{% endblock %}
 {% block contenido %}
 <header class="dia-cabecera">
@@ -60,34 +61,48 @@
     <h2 id="titulo-comidas">Comidas</h2>
     <span>{% if objetivo is not None %}{{ total_calorias }} de {{ objetivo }} kcal{% else %}{{ total_calorias }} kcal en total{% endif %}</span>
   </div>
+  <p class="ruta-nota">
+    Proteína: {% if total_proteina is not None %}{{ total_proteina|gramos }}{% else %}0{% endif %} de {{ proteina.minimo }} g mínimo{% if total_proteina is not None and total_proteina >= proteina.minimo %}, cumplida{% endif %}.
+  </p>
   {% if objetivo is not None and activas %}
     <p class="ruta-nota">Objetivo del día: {{ calorias.objetivo }} + {{ activas }} activas = {{ objetivo }} kcal.</p>
   {% endif %}
 
   {% if comidas %}
-    <ul class="lista">
-      {% for c in comidas %}
-        <li>
-          <a class="crece" href="{% url 'editar_comida' c.pk %}" aria-label="Editar {{ c.descripcion|default:'comida' }} de {{ c.calorias }} kcal">
-            <span>{{ c.descripcion|default:"Sin descripción" }}</span>
-            <span>{{ c.calorias }} kcal</span>
-          </a>
-          <form method="post" action="{% url 'borrar_comida' c.pk %}">
-            {% csrf_token %}
-            <button type="submit" class="quitar" aria-label="Borrar {{ c.descripcion|default:'comida' }} de {{ c.calorias }} kcal">
-              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-            </button>
-          </form>
-        </li>
-      {% endfor %}
-    </ul>
+    {% regroup comidas by get_tipo_display as grupos %}
+    {% for grupo in grupos %}
+      <div class="comidas-grupo">
+        <h3 class="lista-grupo">{{ grupo.grouper }}</h3>
+        <ul class="lista">
+          {% for c in grupo.list %}
+            <li>
+              <a class="crece" href="{% url 'editar_comida' c.pk %}" aria-label="Editar {{ c.descripcion|default:'comida' }} de {{ c.calorias }} kcal">
+                <span>{{ c.descripcion|default:"Sin descripción" }}</span>
+                <span class="comida-cifras">
+                  {{ c.calorias }} kcal
+                  {% if c.proteina is not None %}<small>{{ c.proteina|gramos }} g proteína</small>{% endif %}
+                </span>
+              </a>
+              <form method="post" action="{% url 'borrar_comida' c.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="quitar" aria-label="Borrar {{ c.descripcion|default:'comida' }} de {{ c.calorias }} kcal">
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+                </button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
   {% else %}
-    <p class="vacio">Aún no hay comidas este día. Agrega la primera con sus calorías.</p>
+    <p class="vacio">Aún no hay comidas este día. Agrega la primera con sus calorías y su proteína.</p>
   {% endif %}
 
   <form method="post" action="{% url 'agregar_comida' fecha.isoformat %}" class="comida-form" novalidate>
     {% csrf_token %}
+    {% include "campo.html" with campo=comida_form.tipo ancho=True %}
     {% include "campo.html" with campo=comida_form.calorias %}
+    {% include "campo.html" with campo=comida_form.proteina %}
     {% include "campo.html" with campo=comida_form.descripcion ancho=True %}
     <button type="submit" class="boton boton-secundario">Agregar comida</button>
   </form>

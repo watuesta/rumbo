@@ -154,3 +154,33 @@ def cambio_en_rango(valores):
         "mediciones": len(fechas),
         "cambio": valores[fechas[-1]] - valores[fechas[0]],
     }
+
+
+# Proteína: Mifflin-St Jeor da las calorías, no la proteína. En déficit se
+# recomienda al menos 1,2 g por kg de peso para conservar músculo; 1,6 g/kg es
+# una referencia más alta, útil si además se hace ejercicio de fuerza.
+PROTEINA_MINIMA_G_KG = Decimal("1.2")
+PROTEINA_IDEAL_G_KG = Decimal("1.6")
+
+
+def proteina_objetivo(peso):
+    """Gramos de proteína al día: mínimo e ideal según el peso. None sin peso."""
+    if peso is None:
+        return None
+    peso = Decimal(peso)
+    return {
+        "minimo": round(peso * PROTEINA_MINIMA_G_KG),
+        "ideal": round(peso * PROTEINA_IDEAL_G_KG),
+        "g_kg_minimo": PROTEINA_MINIMA_G_KG,
+        "g_kg_ideal": PROTEINA_IDEAL_G_KG,
+    }
+
+
+# Hora a partir de la cual se sugiere cada tipo de comida (los números son
+# los de Comida.Tipo). El formulario de hoy lo preselecciona; se puede cambiar.
+HORAS_POR_TIPO = [(18, 5), (15, 4), (12, 3), (10, 2), (0, 1)]
+
+
+def tipo_por_hora(hora):
+    """Tipo de comida que corresponde a una hora del día (0 a 23)."""
+    return next(tipo for desde, tipo in HORAS_POR_TIPO if hora >= desde)

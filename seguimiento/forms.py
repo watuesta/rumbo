@@ -159,9 +159,16 @@ class RegistroDiarioForm(forms.ModelForm):
 class ComidaForm(forms.ModelForm):
     class Meta:
         model = Comida
-        fields = ["calorias", "descripcion"]
-        labels = {"calorias": "Calorías", "descripcion": "Qué comiste"}
+        fields = ["tipo", "calorias", "proteina", "descripcion"]
+        field_classes = {"proteina": DecimalFlexible}
+        labels = {"tipo": "Comida del día", "calorias": "Calorías", "proteina": "Proteína (g)",
+                  "descripcion": "Qué comiste"}
         widgets = {
             "calorias": entero_widget(),
+            "proteina": decimal_widget("Opcional"),
             "descripcion": forms.Textarea(attrs={"rows": 2, "placeholder": "Opcional", "autocomplete": "off"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tipo"].choices = [("", "Elige"), *Comida.Tipo.choices]

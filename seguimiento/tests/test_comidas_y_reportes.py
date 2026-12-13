@@ -1,0 +1,130 @@
+"""Tipo y proteína de las comidas, proteína mínima y la migración 0006."""
+
+import zoneinfo
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from importlib import import_module
+
+from django.apps import apps
+from django.contrib.auth.models import User
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from seguimiento import calculos
+from seguimiento.models import Comida, Perfil, RegistroDiario
+
+from .test_vistas import crear_usuario
+
+Tipo = Comida.Tipo
+
+
+class ComidaConTipoYProteinaTests(TestCase):
+    def setUp(self):
+        self.usuario = crear_usuario("ana")
+        self.client.force_login(self.usuario)
+        self.hoy = timezone.localdate()
+        self.url = reverse("agregar_comida", args=[self.hoy.isoformat()])
+
+    def test_agrega_con_tipo_y_proteina_con_coma(self):
+        self.client.post(self.url, {"tipo": "2", "calorias": "300", "proteina": "22,5"})
+        comida = Comida.objects.get()
+        self.assertEqual(comida.tipo, Tipo.MEDIA_MANANA)
+        self.assertEqual(comida.proteina, Decimal("22.5"))
+
+    def test_tipo_es_obligatorio_y_proteina_opcional(self):
+        self.client.post(self.url, {"calorias": "300"})
+        self.assertFalse(Comida.objects.exists())
+        self.client.post(self.url, {"tipo": "5", "calorias": "300"})
+        self.assertIsNone(Comida.objects.get().proteina)
+
+    def test_proteina_fuera_de_rango(self):
+        respuesta = self.client.post(self.url, {"tipo": "1", "calorias": "300", "proteina": "501"})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(Comida.objects.exists())
+
+    def test_editar_cambia_tipo_y_proteina(self):
+        comida = Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.DESAYUNO, calorias=400)
+        self.client.post(reverse("editar_comida", args=[comida.pk]), {"tipo": "4", "calorias": "400", "proteina": "30"})
+        comida.refresh_from_db()
+        self.assertEqual((comida.tipo, comida.proteina), (Tipo.MEDIA_TARDE, Decimal("30")))
+
+    def test_dia_agrupa_por_tipo_en_orden_y_suma_proteina(self):
+        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.CENA, calorias=600,
+                              proteina=Decimal("40"), descripcion="pescado")
+        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.DESAYUNO, calorias=350,
+                              proteina=Decimal("25.5"), descripcion="huevos")
+        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.ALMUERZO, calorias=700)
+        respuesta = self.client.get(reverse("dia", args=[self.hoy.isoformat()]))
+        self.assertEqual(respuesta.context["total_proteina"], Decimal("65.5"))
+        contenido = respuesta.content.decode()
+        posiciones = [contenido.index(f'class="lista-grupo">{t}') for t in ("Desayuno", "Almuerzo", "Cena")]
+        self.assertEqual(posiciones, sorted(posiciones))
+        self.assertContains(respuesta, "65,5 de 108 g mínimo")
+
+    def test_formulario_de_otro_dia_no_sugiere_tipo(self):
+        ayer = (self.hoy - timedelta(days=1)).isoformat()
+        self.assertIsNone(self.client.get(reverse("dia", args=[ayer])).context["comida_form"]["tipo"].value())
+        self.assertIsNotNone(self.client.get(reverse("dia", args=[self.hoy.isoformat()])).context["comida_form"]["tipo"].value())
+
+    def test_historial_muestra_la_proteina_del_dia(self):
+        Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.ALMUERZO, calorias=700,
+                              proteina=Decimal("44.6"))
+        self.assertContains(self.client.get(reverse("historial")), "44,6 de 108 g proteína")  # mínimo: 1,2 × 90 kg
+
+
+class ProteinaEnInicioYPerfilTests(TestCase):
+    def setUp(self):
+        self.usuario = crear_usuario("ana")  # peso inicial 90: mínimo 108 g
+        self.client.force_login(self.usuario)
+        self.hoy = timezone.localdate()
+
+    def test_perfil_calcula_con_el_ultimo_pesaje(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, peso=Decimal("80.0"))
+        respuesta = self.client.get(reverse("perfil"))
+        self.assertEqual(respuesta.context["proteina"]["minimo"], 96)
+        self.assertEqual(respuesta.context["proteina"]["ideal"], 128)
+        self.assertContains(respuesta, "Proteína al día")
+
+
+class MigracionTiposTests(TestCase):
+    """Las comidas anteriores a los tipos se clasifican por la hora en que se
+    anotaron o, si se anotaron otro día, por su orden en el día."""
+
+    migracion = import_module("seguimiento.migrations.0006_tipo_y_proteina_comida")
+
+    def test_la_tabla_de_horas_coincide_con_la_de_calculos(self):
+        self.assertEqual(self.migracion.HORAS_POR_TIPO, calculos.HORAS_POR_TIPO)
+
+    def test_asigna_por_la_hora_en_que_se_anoto(self):
+        ana = User.objects.create_user("ana")
+        dia = date(2026, 11, 2)
+        bogota = zoneinfo.ZoneInfo("America/Bogota")
+        horas = {7: Tipo.DESAYUNO, 10: Tipo.MEDIA_MANANA, 13: Tipo.ALMUERZO, 16: Tipo.MEDIA_TARDE, 20: Tipo.CENA}
+        comidas = {}
+        for hora in horas:
+            comida = Comida.objects.create(usuario=ana, fecha=dia, tipo=Tipo.DESAYUNO, calorias=100)
+            Comida.objects.filter(pk=comida.pk).update(creada=datetime(2026, 11, 2, hora, 30, tzinfo=bogota))
+            comidas[hora] = comida
+        # Anotada pasada la medianoche: es de otro día, así que cuenta su orden (la sexta: cena).
+        tarde = Comida.objects.create(usuario=ana, fecha=dia, tipo=Tipo.DESAYUNO, calorias=100)
+        Comida.objects.filter(pk=tarde.pk).update(creada=datetime(2026, 11, 3, 0, 30, tzinfo=bogota))
+
+        self.migracion.asignar_tipos(apps, None)
+
+        for hora, tipo in horas.items():
+            self.assertEqual(Comida.objects.get(pk=comidas[hora].pk).tipo, tipo, hora)
+        self.assertEqual(Comida.objects.get(pk=tarde.pk).tipo, Tipo.CENA)
+
+    def test_si_se_anoto_otro_dia_asigna_por_orden(self):
+        ana = User.objects.create_user("ana")
+        Perfil.objects.create(usuario=ana, peso_inicial=90, peso_meta=80, fecha_inicio=date(2026, 1, 1))
+        dia, otro_dia = date(2026, 11, 2), date(2026, 11, 3)
+        creadas = [Comida.objects.create(usuario=ana, fecha=dia, tipo=Tipo.DESAYUNO, calorias=100 + i) for i in range(4)]
+        sola = Comida.objects.create(usuario=ana, fecha=otro_dia, tipo=Tipo.CENA, calorias=500)
+
+        self.migracion.asignar_tipos(apps, None)
+
+        tipos = [Comida.objects.get(pk=c.pk).tipo for c in creadas]
+        self.assertEqual(tipos, [Tipo.DESAYUNO, Tipo.ALMUERZO, Tipo.CENA, Tipo.CENA])
+        self.assertEqual(Comida.objects.get(pk=sola.pk).tipo, Tipo.DESAYUNO)

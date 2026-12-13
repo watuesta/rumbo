@@ -171,3 +171,23 @@ class CambioEnRangoTests(SimpleTestCase):
 
     def test_sin_medidas_devuelve_none(self):
         self.assertIsNone(calculos.cambio_en_rango({}))
+
+
+class ProteinaObjetivoTests(SimpleTestCase):
+    def test_minimo_e_ideal_por_kilo(self):
+        resultado = calculos.proteina_objetivo(Decimal("90.0"))
+        self.assertEqual(resultado["minimo"], 108)  # 1,2 × 90
+        self.assertEqual(resultado["ideal"], 144)  # 1,6 × 90
+
+    def test_redondea_a_gramos_enteros(self):
+        self.assertEqual(calculos.proteina_objetivo(Decimal("72.4"))["minimo"], 87)  # 86,88
+
+    def test_sin_peso_devuelve_none(self):
+        self.assertIsNone(calculos.proteina_objetivo(None))
+
+
+class TipoPorHoraTests(SimpleTestCase):
+    def test_cada_franja_del_dia(self):
+        casos = {0: 1, 9: 1, 10: 2, 11: 2, 12: 3, 14: 3, 15: 4, 17: 4, 18: 5, 23: 5}
+        for hora, tipo in casos.items():
+            self.assertEqual(calculos.tipo_por_hora(hora), tipo, hora)

@@ -70,6 +70,19 @@ def calorias_del_perfil(perfil, peso):
     return calculos.calorias_objetivo(perfil.sexo, peso, perfil.altura_cm, edad_del_perfil(perfil))
 
 
+def suma_proteina(comidas):
+    """Gramos de proteína de las comidas que la tienen anotada; None si ninguna."""
+    valores = [c.proteina for c in comidas if c.proteina is not None]
+    return sum(valores) if valores else None
+
+
+def comida_form_nueva(fecha):
+    """Formulario vacío; si es hoy, sugiere el tipo de comida según la hora."""
+    if fecha != timezone.localdate():
+        return ComidaForm()
+    return ComidaForm(initial={"tipo": calculos.tipo_por_hora(timezone.localtime().hour)})
+
+
 @perfil_requerido
 def inicio(request):
     perfil = request.perfil
@@ -134,7 +147,7 @@ def dia(request, fecha):
     else:
         form = RegistroDiarioForm(instance=registro)
 
-    return render_dia(request, fecha, registro, form, ComidaForm())
+    return render_dia(request, fecha, registro, form, comida_form_nueva(fecha))
 
 
 @require_POST
@@ -157,7 +170,8 @@ def render_dia(request, fecha, registro, form, comida_form):
     comidas = Comida.objects.filter(usuario=request.user, fecha=fecha)
     hoy = timezone.localdate()
     total_calorias = sum(c.calorias for c in comidas)
-    calorias = calorias_del_perfil(request.perfil, peso_actual(request.user, request.perfil))
+    peso = peso_actual(request.user, request.perfil)
+    calorias = calorias_del_perfil(request.perfil, peso)
     activas = registro.calorias_activas if registro else None
     objetivo = calculos.objetivo_del_dia(calorias["objetivo"], activas) if calorias else None
     return render(
@@ -173,6 +187,8 @@ def render_dia(request, fecha, registro, form, comida_form):
             "comida_form": comida_form,
             "comidas": comidas,
             "total_calorias": total_calorias,
+            "total_proteina": suma_proteina(comidas),
+            "proteina": calculos.proteina_objetivo(peso),
             "calorias": calorias,
             "activas": activas,
             "objetivo": objetivo,
@@ -217,14 +233,18 @@ def historial(request):
         fila["fecha"]: fila
         for fila in Comida.objects.filter(usuario=request.user)
         .values("fecha")
-        .annotate(total=Sum("calorias"))
+        .annotate(total=Sum("calorias"), proteina=Sum("proteina"))
     }
+    # Como en el día, el mínimo de proteína sale del último peso.
+    minimo = calculos.proteina_objetivo(peso_actual(request.user, request.perfil))["minimo"]
     filas = []
     for f in sorted(registros.keys() | calorias.keys(), reverse=True):
         registro = registros.get(f)
+        proteina = calorias.get(f, {}).get("proteina")
         datos = [
             (registro.pasos if registro else None, "pasos"),
             (calorias.get(f, {}).get("total"), "kcal"),
+            (f"{floatformat(proteina, -1)} de {minimo}" if proteina is not None else None, "g proteína"),
             (registro.calorias_activas if registro else None, "kcal activas"),
         ]
         filas.append({
@@ -359,6 +379,7 @@ def perfil(request):
     if actual is not None:
         contexto["peso_actual"] = peso_actual(request.user, actual)
         contexto["calorias"] = calorias_del_perfil(actual, contexto["peso_actual"])
+        contexto["proteina"] = calculos.proteina_objetivo(contexto["peso_actual"])
         contexto["edad"] = edad_del_perfil(actual)
         contexto["faltan_datos"] = not (actual.sexo and actual.fecha_nacimiento and actual.altura_cm)
 
