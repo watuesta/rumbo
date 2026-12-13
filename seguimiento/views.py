@@ -7,16 +7,16 @@ from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.paginator import Paginator
 from django.db.models import Min, Sum
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import floatformat
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
-from . import calculos
-from .forms import MEDIDAS, ComidaForm, PerfilForm, RegistroDiarioForm, UsuarioForm
+from . import calculos, reportes
+from .forms import MEDIDAS, ComidaForm, PerfilForm, RegistroDiarioForm, ReporteForm, UsuarioForm
 from .models import Comida, Perfil, RegistroDiario
 
 
@@ -36,7 +36,7 @@ def perfil_requerido(vista):
     return envoltura
 
 
-PRIMERA_FECHA = date(2000, 1, 1)
+PRIMERA_FECHA = calculos.PRIMERA_FECHA
 
 
 def fecha_valida(texto):
@@ -371,8 +371,60 @@ def graficas(request):
             "hay_pasos": any(v is not None for v in datos["pasos"]),
             "hay_calorias": any(v is not None for v in datos["calorias"]),
             "en_objetivo": en_objetivo,
+            "reporte_form": ReporteForm(initial={"contenido": "comidas", "formato": "xlsx", "desde": desde, "hasta": hoy}),
+            "primera_fecha": min(primera or hoy, hoy),
         },
     )
+
+
+TIPOS_CONTENIDO = {
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "csv": "text/csv; charset=utf-8",
+}
+
+
+@perfil_requerido
+def reporte(request):
+    form = ReporteForm(request.GET)
+    if not form.is_valid():
+        campo, errores = next(iter(form.errors.items()), (None, ["Revisa las opciones del reporte."]))
+        etiqueta = form.fields[campo].label if campo in form.fields else None
+        messages.error(request, f"{etiqueta}: {errores[0]}" if etiqueta else errores[0])
+        return redirect(f"{reverse('graficas')}#reportes")
+    contenido, formato = form.cleaned_data["contenido"], form.cleaned_data["formato"]
+    desde, hasta = form.cleaned_data["desde"], form.cleaned_data["hasta"]
+
+    perfil = request.perfil
+    comidas = list(Comida.objects.filter(usuario=request.user, fecha__gte=desde, fecha__lte=hasta))
+    tablas = []
+    if contenido in ("comidas", "todo"):
+        tablas.append(reportes.tabla_comidas(comidas))
+    if contenido in ("dias", "semanas", "meses", "todo"):
+        # Como en la gráfica de calorías, los objetivos usan el peso y la edad de hoy.
+        peso = peso_actual(request.user, perfil)
+        calorias = calorias_del_perfil(perfil, peso)
+        registros = RegistroDiario.objects.filter(
+            usuario=request.user, fecha__gte=desde - timedelta(days=6), fecha__lte=hasta
+        )
+        pesajes = {r.fecha: float(r.peso) for r in registros if r.peso is not None}
+        dias = reportes.dias_del_rango(
+            [r for r in registros if r.fecha >= desde], comidas, pesajes, desde, hasta,
+            calorias["objetivo"] if calorias else None, calculos.proteina_objetivo(peso)["minimo"],
+        )
+        if contenido in ("dias", "todo"):
+            tablas.append(reportes.tabla_dias(dias))
+        if contenido in ("semanas", "todo"):
+            tablas.append(reportes.tabla_periodos(dias, "semana", desde, hasta))
+        if contenido in ("meses", "todo"):
+            tablas.append(reportes.tabla_periodos(dias, "mes", desde, hasta))
+    if contenido in ("tipos", "todo"):
+        tablas.append(reportes.tabla_tipos(comidas))
+
+    cuerpo = reportes.a_xlsx(tablas) if formato == "xlsx" else reportes.a_csv(tablas[0])
+    nombre = f"rumbo-{contenido}-{desde.isoformat()}_{hasta.isoformat()}.{formato}"
+    respuesta = HttpResponse(cuerpo, content_type=TIPOS_CONTENIDO[formato])
+    respuesta["Content-Disposition"] = f'attachment; filename="{nombre}"'
+    return respuesta
 
 
 @login_required

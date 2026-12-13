@@ -896,3 +896,59 @@ h2 {
   color: var(--tenue);
   font-size: 0.8125rem;
 }
+
+/* ---------- Gráficas: reportes ---------- */
+
+.opciones {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.opciones legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--tenue);
+}
+/* Radios con forma de chip: el input queda accesible pero invisible. */
+.chip-opcion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.chip-opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.chip-opcion:has(input:checked) {
+  border-color: var(--acento);
+  background: var(--acento);
+  color: var(--sobre-acento);
+  font-weight: 700;
+}
+.chip-opcion:has(input:focus-visible) {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}
+.chip-opcion:has(input:disabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.reporte-ayuda {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+.reporte-ayuda dt {
+  font-weight: 600;
+}
+.reporte-ayuda dd {
+  margin: 0;
+  color: var(--tenue);
+}
+.reporte-form .boton-texto {
+  padding: 0;
+}

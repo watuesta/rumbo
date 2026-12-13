@@ -63,6 +63,43 @@
   {% endif %}
 </section>
 
+<section class="seccion reportes" id="reportes" aria-labelledby="titulo-reportes">
+  <h2 id="titulo-reportes">Reportes</h2>
+  <p class="ruta-nota">Descarga tus datos para analizarlos en Excel u otra hoja de cálculo.</p>
+  <form method="get" action="{% url 'reporte' %}" class="form reporte-form" novalidate>
+    <fieldset class="opciones">
+      <legend>{{ reporte_form.contenido.label }}</legend>
+      <div class="chips">
+        {% for opcion in reporte_form.contenido %}
+          <label class="chip chip-opcion">{{ opcion.tag }}{{ opcion.choice_label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <dl class="reporte-ayuda">
+      <div><dt>Comidas</dt><dd>Cada comida con su fecha, tipo, descripción, kcal y proteína.</dd></div>
+      <div><dt>Por día</dt><dd>Peso y su promedio de 7 días, pasos, kcal frente al objetivo, proteína frente al mínimo, kcal por tipo de comida y medidas.</dd></div>
+      <div><dt>Por semana y por mes</dt><dd>Promedios de kcal, proteína, peso y pasos, y el cambio de peso del periodo.</dd></div>
+      <div><dt>Por tipo de comida</dt><dd>Cuántas kcal y cuánta proteína aporta cada comida del día.</dd></div>
+      <div><dt>Todo</dt><dd>Un Excel con una hoja para cada reporte.</dd></div>
+    </dl>
+    <div class="campos">
+      {% include "campo.html" with campo=reporte_form.desde %}
+      {% include "campo.html" with campo=reporte_form.hasta %}
+    </div>
+    <button type="button" class="boton-texto" data-desde="{{ primera_fecha.isoformat }}">Desde el primer registro</button>
+    <fieldset class="opciones">
+      <legend>{{ reporte_form.formato.label }}</legend>
+      <div class="chips">
+        {% for opcion in reporte_form.formato %}
+          <label class="chip chip-opcion">{{ opcion.tag }}{{ opcion.choice_label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <button type="submit" class="boton">Descargar reporte</button>
+    <p class="semana-nota">Los objetivos de kcal y proteína de cada día se calculan con tu peso y edad de hoy, igual que en la gráfica de calorías.</p>
+  </form>
+</section>
+
 {{ datos|json_script:"datos-graficas" }}
 {% endblock %}
 
