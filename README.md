@@ -3,7 +3,7 @@
 Sabe a dónde vas. App web para registrar peso, pasos y calorías, con gráficas
 de evolución. Cada persona tiene su cuenta y solo ve sus propios datos.
 
-Hecha con Django, PostgreSQL y Chart.js. Se despliega con Docker Compose en un
+Hecha con Django, PostgreSQL, Chart.js y openpyxl (para los reportes en Excel). Se despliega con Docker Compose en un
 NAS Synology, gestionado con Portainer, detrás de Nginx Proxy Manager.
 
 ## Qué hace
@@ -12,12 +12,13 @@ Rumbo está pensada para usarse desde el celular en pocos segundos al día: anot
 el pesaje de la mañana, los pasos y lo que comiste, y la app te muestra cuánto
 has avanzado hacia tu meta.
 
-- **Inicio.** Tu último peso en grande y una línea que va de tu peso inicial a
-  tu meta, con un marcador en el punto donde estás. Debajo, los kilos que has
-  bajado, los que faltan, tu promedio de pasos de la semana (de lunes a hoy)
-  frente a tu meta diaria y las calorías de hoy con lo que te queda de tu
-  objetivo.
-- **Esta semana.** También en el inicio, las calorías de lunes a domingo frente
+- **Inicio.** Tres secciones. **Peso**: tu último peso en grande y una línea
+  que va de tu peso inicial a tu meta, con un marcador en el punto donde estás,
+  y los kilos que has bajado y los que faltan. **Hoy**: las calorías de hoy con
+  lo que te queda de tu objetivo y la proteína de hoy frente a tu mínimo, con
+  una barra de avance. **Esta semana**: tu promedio de pasos (de lunes a hoy)
+  frente a tu meta diaria y el presupuesto semanal de calorías.
+- **Esta semana.** En el inicio, las calorías de lunes a domingo frente
   a un presupuesto semanal, para saber si vas bien y cuánto margen tienes para el
   fin de semana. Muestra lo consumido, lo que queda hasta el domingo y cuánto
   puedes comer en promedio por día en los días que faltan. El presupuesto suma
@@ -30,12 +31,22 @@ has avanzado hacia tu meta.
   mañana y los pasos en la noche. Las medidas (pecho, cuello, brazo, antebrazo,
   cintura, cadera, muslo y pantorrilla, en cm) van en un desplegable con una
   figura que señala dónde se toma cada una; se abre solo si ese día ya tiene
-  medidas. En la misma pantalla agregas comidas con sus
-  calorías y una descripción corta, y ves el total del día frente a tu objetivo.
-  Las calorías las escribes tú; la app no las calcula. Las calorías activas
+  medidas. En la misma pantalla agregas comidas: eliges cuál es (desayuno,
+  media mañana, almuerzo, media tarde o cena; para hoy se sugiere según la
+  hora) y anotas sus calorías, los gramos de proteína (opcional) y una
+  descripción corta. Las comidas se ven agrupadas por tipo, con el total del
+  día de calorías frente a tu objetivo y de proteína frente a tu mínimo.
+  Las calorías y la proteína las escribes tú; la app no las calcula.
+  Las comidas registradas antes de que existieran los tipos quedaron
+  clasificadas por la hora en que se anotaron, con la misma regla de la
+  sugerencia (desayuno antes de las 10, media mañana desde las 10, almuerzo
+  desde las 12, media tarde desde las 15 y cena desde las 18). Las que se
+  anotaron otro día se clasificaron por orden: la primera de ese día como
+  desayuno, la segunda como almuerzo y las demás como cena. Las calorías activas
   (ejercicio, movimiento) se suman al objetivo de ese día. Peso y medidas
   aceptan coma o punto decimal.
-- **Historial.** La lista de días registrados con peso, pasos y calorías. Desde
+- **Historial.** La lista de días registrados con peso, pasos, calorías y
+  proteína frente a tu mínimo. Desde
   ahí abres cualquier día para corregirlo o borrarlo, y editas o borras comidas.
 - **Gráficas.** Peso diario con su promedio móvil de 7 días y la línea de la
   meta; pasos por día frente a la meta diaria; calorías totales por día frente
@@ -43,12 +54,23 @@ has avanzado hacia tu meta.
   (cintura, cadera, pecho…) entre las que tienen datos, con una nota del cambio
   en centímetros entre la primera y la última medida del rango. Puedes ver los
   últimos 30 días, 90 días o todo el historial.
+- **Reportes.** Al final de Gráficas descargas tus datos en Excel o CSV para
+  analizarlos: eliges las fechas y qué descargar. *Comidas* trae cada comida con
+  su fecha, tipo, descripción, calorías y proteína. *Por día* trae peso y su
+  promedio de 7 días, pasos, calorías activas, calorías frente al objetivo,
+  proteína frente al mínimo, calorías de cada tipo de comida y medidas. *Por
+  semana* y *por mes* resumen promedios de calorías, proteína, peso y pasos y el
+  cambio de peso. *Por tipo de comida* muestra cuánto aporta cada comida del día.
+  *Todo* es un Excel con una hoja por reporte. El CSV usa punto y coma y coma
+  decimal para abrirse bien en Excel en español.
 - **Perfil.** Peso inicial, fecha de inicio, peso meta, meta diaria de pasos
   (8.000 por defecto), sexo, fecha de nacimiento y altura. Se pide la primera vez
   que entras y lo puedes cambiar cuando quieras. Con tu último peso, sexo, edad
   y altura, la app calcula tu objetivo diario de calorías: tu mantenimiento
   (Mifflin-St Jeor, con vida sedentaria) menos 500 kcal, sin bajar de 1.200 kcal
-  en mujeres ni de 1.500 en hombres.
+  en mujeres ni de 1.500 en hombres. También calcula la proteína mínima del día:
+  1,2 g por kilo de tu último peso (lo recomendado en déficit para no perder
+  músculo), con 1,6 g por kilo como referencia si entrenas fuerza.
 
 Otros detalles:
 
@@ -56,6 +78,12 @@ Otros detalles:
   panel de administración y cada persona ve y edita solo sus propios datos.
 - **Hecha para el iPhone.** Botones grandes, teclado numérico en los campos de
   números y opción de agregarla a la pantalla de inicio con su propio ícono.
+- **Registrar hoy desde cualquier sección.** Un botón redondo con un **+**,
+  abajo a la derecha, abre el registro de hoy. Está en inicio, historial,
+  gráficas y perfil; no aparece en las páginas de un día, porque ahí ya estás
+  registrando.
+- **También en el computador.** En pantallas anchas el menú pasa a una barra
+  lateral a la izquierda y las páginas se reparten en columnas.
 - **Modo claro y oscuro.** Sigue la configuración del teléfono y tiene un botón
   para cambiarlo; recuerda tu elección.
 - **En español**, con hora de Colombia (America/Bogota), kilos y centímetros.
@@ -228,5 +256,7 @@ DEBUG=True .venv/bin/python manage.py test
 ## Créditos
 
 - [Chart.js](https://www.chartjs.org/) 4.4.7, licencia MIT, en `static/vendor/`.
+- [openpyxl](https://openpyxl.readthedocs.io/) 3.1.5, licencia MIT, para los
+  reportes en Excel.
 - [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), licencia
   SIL Open Font License, en `static/fonts/`.
