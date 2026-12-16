@@ -174,7 +174,8 @@ class DiaTests(TestCase):
 
     def test_errores_de_medidas_van_debajo_de_la_figura(self):
         respuesta = self.client.post(self.url, {"brazo": "5"})
-        self.assertContains(respuesta, '<p class="campo-error">Brazo: Mínimo 10 cm.</p>', html=True)
+        # El campo se llama brazo, pero en pantalla es el bíceps.
+        self.assertContains(respuesta, '<p class="campo-error">Bíceps: Mínimo 10 cm.</p>', html=True)
 
     def test_peso_se_muestra_sin_ceros_de_mas(self):
         RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, peso=Decimal("88.0"))
@@ -186,11 +187,29 @@ class DiaTests(TestCase):
         respuesta = self.client.post(self.url, {"cintura": "80", "brazo": "5"})
         self.assertContains(respuesta, "1 de 8 en cm")
 
-    def test_sin_medidas_el_desplegable_sale_cerrado(self):
-        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, peso=Decimal("88"))
+    def test_sin_datos_el_desplegable_sale_cerrado(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, pasos=7000)
         respuesta = self.client.get(self.url)
         self.assertContains(respuesta, '<details class="medidas">')
-        self.assertContains(respuesta, "En cm, opcionales")
+        self.assertContains(respuesta, "Opcionales")
+
+    def test_con_peso_el_desplegable_sale_abierto(self):
+        # El peso está dentro de «Medidas y peso»: si ya se anotó, se ve sin tocar nada.
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, peso=Decimal("88"))
+        respuesta = self.client.get(self.url)
+        self.assertContains(respuesta, '<details class="medidas" open>')
+        self.assertContains(respuesta, "Opcionales")
+
+    def test_error_en_el_peso_abre_el_desplegable(self):
+        respuesta = self.client.post(self.url, {"peso": "abc"})
+        self.assertContains(respuesta, '<details class="medidas" open>')
+
+    def test_biceps_va_a_la_derecha_y_la_figura_tiene_un_anillo_por_medida(self):
+        respuesta = self.client.get(self.url)
+        self.assertEqual([c.name for c in respuesta.context["form"].medidas_derecha][0], "brazo")
+        self.assertContains(respuesta, '<label for="id_brazo">Bíceps')
+        for medida in ("cuello", "pecho", "antebrazo", "muslo", "brazo", "cintura", "cadera", "pantorrilla"):
+            self.assertContains(respuesta, f"anillo anillo-{medida}")
 
     def test_suma_calorias_del_dia(self):
         url = reverse("agregar_comida", args=[self.hoy.isoformat()])

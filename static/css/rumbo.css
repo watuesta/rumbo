@@ -727,7 +727,51 @@ h2 {
   }
 }
 
-/* ---------- Medidas del cuerpo ---------- */
+/* ---------- Día: calorías activas y pasos ---------- */
+
+/* Texto solo para lectores de pantalla (la unidad que el campo ya muestra). */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.datos-dia {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.dato-tarjeta {
+  gap: 0.55rem;
+  padding: 0.8rem 0.8rem 0.85rem;
+  border: 1px solid var(--linea);
+  border-radius: 1rem;
+  background: var(--superficie);
+}
+.dato-tarjeta label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9375rem;
+}
+.dato-icono {
+  display: inline-flex;
+  flex: none;
+}
+.dato-activas .dato-icono {
+  color: var(--aviso-texto);
+}
+.dato-pasos .dato-icono {
+  color: var(--acento-texto);
+}
+.dato-tarjeta input {
+  background: var(--fondo);
+}
+
+/* ---------- Día: medidas y peso ---------- */
 
 .medidas {
   border: 1px solid var(--linea);
@@ -737,8 +781,8 @@ h2 {
 .medidas summary {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 3.25rem;
+  gap: 0.6rem;
+  min-height: 3.5rem;
   padding: 0.5rem 0.9rem 0.5rem 1rem;
   cursor: pointer;
   list-style: none;
@@ -747,14 +791,19 @@ h2 {
 .medidas summary::-webkit-details-marker {
   display: none;
 }
+.medidas-icono {
+  display: inline-flex;
+  color: var(--acento-texto);
+}
 .medidas-titulo {
   font-weight: 700;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
 }
 .medidas-cuenta {
   margin-left: auto;
   color: var(--tenue);
   font-size: 0.875rem;
+  white-space: nowrap;
 }
 .medidas-chevron {
   flex: none;
@@ -765,77 +814,132 @@ h2 {
   transform: rotate(180deg);
 }
 
-/* Tres columnas: campos, figura y campos. Las 4 filas de cada lado miden lo
-   mismo que la figura (16rem) para que las líneas guía lleguen a cada campo. */
+/* Tres columnas: campos, figura y campos. */
 .medidas-cuerpo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 0.5rem;
-  padding: 0.25rem 0.875rem 1rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0.9rem 1rem;
 }
 .medidas-lado {
   display: grid;
-  grid-template-rows: repeat(4, minmax(4rem, auto));
-  align-content: start;
+  gap: 0.8rem;
 }
 .medida {
-  align-self: center;
-  gap: 0.25rem;
+  gap: 0.3rem;
 }
 .medida label {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.2;
+  transition: color 0.15s ease;
 }
-.medida-caja {
-  position: relative;
-  display: block;
+.medida:focus-within label {
+  color: var(--acento-texto);
 }
-.medida-caja::after {
-  content: "cm";
-  position: absolute;
-  right: 0.5rem;
-  top: 50%;
-  transform: translateY(-50%);
+
+/* Caja con la unidad en un segmento aparte (y un ícono delante en el peso). */
+.caja-unidad {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--linea);
+  border-radius: 0.75rem;
+  background: var(--fondo);
+  overflow: hidden;
+}
+.caja-unidad:focus-within {
+  border-color: var(--acento);
+}
+.caja-unidad:has(input[aria-invalid="true"]) {
+  border-color: var(--peligro);
+}
+.campo .caja-unidad input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 1.125rem;
+}
+.unidad,
+.prefijo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 0.5rem;
   color: var(--tenue);
   font-size: 0.8125rem;
-  pointer-events: none;
 }
-.campo .medida-caja input {
-  min-height: 2.5rem;
-  height: 2.5rem;
-  padding: 0.3rem 1.75rem 0.3rem 0.55rem;
-  border-radius: 0.6rem;
-  background: var(--fondo);
-  font-size: 1.0625rem;
+.unidad {
+  border-left: 1px solid var(--linea);
+}
+.prefijo {
+  padding: 0 0.8rem;
+  border-right: 1px solid var(--linea);
+  color: var(--acento-texto);
 }
 
 .medidas-errores {
-  padding: 0 0.875rem 1rem;
+  padding: 0 0.9rem 1rem;
 }
 .medidas-errores > * + * {
   margin-top: 0.25rem;
 }
 
+.medidas-peso {
+  margin: 0 0.9rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--linea);
+}
+.medidas-peso label {
+  font-size: 0.9375rem;
+}
+.medidas-peso .caja-unidad input {
+  min-height: 3.25rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 1.375rem;
+}
+.medidas-peso .unidad {
+  padding: 0 0.85rem;
+  font-size: 0.9375rem;
+}
+
 .silueta {
   display: block;
-  height: 16rem;
+  height: 17rem;
   width: auto;
-  aspect-ratio: 130 / 300;
-}
-.silueta-guias path {
-  fill: none;
-  stroke: var(--tenue);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-  opacity: 0.7;
+  aspect-ratio: 112 / 300;
 }
 .silueta-cuerpo {
   fill: var(--linea);
 }
-.silueta-puntos circle {
-  fill: var(--acento);
-  stroke: var(--superficie);
-  stroke-width: 2;
+.silueta-extremidades path {
+  fill: none;
+  stroke: var(--linea);
+  stroke-linecap: round;
+}
+/* Anillos punteados donde se toma cada medida; el del campo con foco se
+   enciende. */
+.anillo {
+  fill: none;
+  stroke: var(--tenue);
+  stroke-width: 1.2;
+  stroke-dasharray: 2.5 2;
+  transition: stroke 0.15s ease, stroke-width 0.15s ease;
+}
+.medidas:has(#id_cuello:focus) .anillo-cuello,
+.medidas:has(#id_pecho:focus) .anillo-pecho,
+.medidas:has(#id_antebrazo:focus) .anillo-antebrazo,
+.medidas:has(#id_muslo:focus) .anillo-muslo,
+.medidas:has(#id_brazo:focus) .anillo-brazo,
+.medidas:has(#id_cintura:focus) .anillo-cintura,
+.medidas:has(#id_cadera:focus) .anillo-cadera,
+.medidas:has(#id_pantorrilla:focus) .anillo-pantorrilla {
+  stroke: var(--acento);
+  stroke-width: 2.4;
+  stroke-dasharray: none;
 }
 
 /* En pantallas muy angostas la figura no cabe: solo los campos en 2 columnas. */

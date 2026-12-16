@@ -1,0 +1,5 @@
+<div class="campo dato-tarjeta {{ clase }}">
+  <label for="{{ campo.id_for_label }}"><span class="dato-icono">{% include icono %}</span>{{ campo.label }}{% if unidad %}<span class="solo-lector"> ({{ unidad }})</span>{% endif %}</label>
+  {{ campo }}
+  {% for e in campo.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
+</div>
