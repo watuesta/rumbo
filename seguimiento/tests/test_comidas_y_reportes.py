@@ -64,7 +64,8 @@ class ComidaConTipoYProteinaTests(TestCase):
         contenido = respuesta.content.decode()
         posiciones = [contenido.index(f'class="lista-grupo">{t}') for t in ("Desayuno", "Almuerzo", "Cena")]
         self.assertEqual(posiciones, sorted(posiciones))
-        self.assertContains(respuesta, "65,5 de 108 g mínimo")
+        self.assertContains(respuesta, "65,5 g<small>proteína</small>")
+        self.assertContains(respuesta, "Faltan 42,5 g para el mínimo.")
 
     def test_formulario_de_otro_dia_no_sugiere_tipo(self):
         ayer = (self.hoy - timedelta(days=1)).isoformat()
