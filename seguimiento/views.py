@@ -104,7 +104,9 @@ def inicio(request):
     )
     calorias = resumen["calorias"]
     semana = (
-        calculos.calorias_semana(calorias["objetivo"], calorias_semana, activas_semana, hoy) if calorias else None
+        calculos.calorias_semana(calorias["objetivo"], calorias_semana, activas_semana, hoy, calorias["minimo"])
+        if calorias
+        else None
     )
     return render(
         request,

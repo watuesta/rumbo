@@ -96,8 +96,17 @@
         Unas <strong>{{ semana.por_dia }} kcal por día</strong> de {{ semana.primer_dia_siguiente|date:"l"|lower }} a domingo.
       {% endif %}
     </p>
-    {% if semana.restan >= 0 and semana.por_dia and semana.por_dia > 0 and semana.por_dia < calorias.minimo %}
-      <p class="resumen-nota">Es menos de {{ calorias.minimo }} kcal por día, el mínimo seguro. No bajes de ahí para compensar.</p>
+    {% if semana.bajo_minimo %}
+      {# Cada caso nombra la cifra que queda bajo el mínimo, para no contradecir la frase de arriba. #}
+      <p class="resumen-nota">
+        {% if semana.por_dia is None %}
+          Con lo de hoy no llegas a {{ calorias.minimo }} kcal, el mínimo seguro del día. No bajes de ahí para compensar.
+        {% elif semana.por_dia <= 0 %}
+          De mañana al domingo no queda nada del presupuesto. No bajes de {{ calorias.minimo }} kcal por día, el mínimo seguro, para compensar.
+        {% else %}
+          Es menos de {{ calorias.minimo }} kcal por día, el mínimo seguro. No bajes de ahí para compensar.
+        {% endif %}
+      </p>
     {% endif %}
     {% if semana.dias_sin_comidas %}
       <p class="resumen-nota">
