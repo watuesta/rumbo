@@ -235,33 +235,70 @@ def borrar_dia(request, fecha):
     return redirect("historial")
 
 
+def rango_semana(lunes, hoy):
+    """"7 – 13 dic" o "30 nov – 6 dic", con el año si no es el actual."""
+    domingo = lunes + timedelta(days=6)
+    inicio = str(lunes.day) if lunes.month == domingo.month else date_format(lunes, r"j b")
+    fin = date_format(domingo, r"j b" if domingo.year == hoy.year else r"j b Y")
+    return f"{inicio} – {fin}"
+
+
+def titulo_semana(lunes, hoy):
+    """"Esta semana", "Semana pasada" o el rango de fechas."""
+    este_lunes = calculos.lunes_de(hoy)
+    if lunes == este_lunes:
+        return "Esta semana"
+    if lunes == este_lunes - timedelta(days=7):
+        return "Semana pasada"
+    return rango_semana(lunes, hoy)
+
+
 @perfil_requerido
 def historial(request):
+    hoy = timezone.localdate()
     registros = {r.fecha: r for r in RegistroDiario.objects.filter(usuario=request.user)}
-    calorias = {
+    comidas = {
         fila["fecha"]: fila
         for fila in Comida.objects.filter(usuario=request.user)
         .values("fecha")
         .annotate(total=Sum("calorias"), proteina=Sum("proteina"))
     }
-    # Como en el día, el mínimo de proteína sale del último peso.
-    minimo = calculos.proteina_objetivo(peso_actual(request.user, request.perfil))["minimo"]
-    filas = []
-    for f in sorted(registros.keys() | calorias.keys(), reverse=True):
+    # Como en el día y la gráfica, el mínimo de proteína y la base de calorías
+    # salen del último peso; las activas de cada día se suman a esa base.
+    peso = peso_actual(request.user, request.perfil)
+    minimo = calculos.proteina_objetivo(peso)["minimo"]
+    calorias = calorias_del_perfil(request.perfil, peso)
+    dias = []
+    peso_anterior = None
+    # De la más antigua a la más reciente, para comparar cada pesaje con el anterior.
+    for f in sorted(registros.keys() | comidas.keys()):
         registro = registros.get(f)
-        proteina = calorias.get(f, {}).get("proteina")
-        datos = [
-            (registro.pasos if registro else None, "pasos"),
-            (calorias.get(f, {}).get("total"), "kcal"),
-            (f"{floatformat(proteina, -1)} de {minimo}" if proteina is not None else None, "g proteína"),
-            (registro.calorias_activas if registro else None, "kcal activas"),
-        ]
-        filas.append({
+        kcal = comidas.get(f, {}).get("total")
+        proteina = comidas.get(f, {}).get("proteina")
+        activas = registro.calorias_activas if registro else None
+        peso_dia = registro.peso if registro else None
+        objetivo = (
+            calculos.objetivo_del_dia(calorias["objetivo"], activas) if calorias and kcal is not None else None
+        )
+        dias.append({
             "fecha": f,
-            "peso": registro.peso if registro else None,
-            "datos": [(valor, unidad) for valor, unidad in datos if valor is not None],
+            "kcal": kcal,
+            "objetivo": objetivo,
+            "exceso": kcal - objetivo if objetivo is not None and kcal > objetivo else None,
+            "pasos": registro.pasos if registro else None,
+            "activas": activas,
+            "proteina": proteina,
+            "proteina_cumplida": proteina is not None and proteina >= minimo,
+            "peso": peso_dia,
+            "cambio_peso": peso_dia - peso_anterior if peso_dia is not None and peso_anterior is not None else None,
         })
-    pagina = Paginator(filas, 30).get_page(request.GET.get("pagina"))
+        if peso_dia is not None:
+            peso_anterior = peso_dia
+    semanas = calculos.semanas_del_historial(dias)
+    for semana in semanas:
+        semana["titulo"] = titulo_semana(semana["lunes"], hoy)
+    # Se pagina por semanas para que ninguna quede partida entre dos páginas.
+    pagina = Paginator(semanas, 8).get_page(request.GET.get("pagina"))
     return render(request, "seguimiento/historial.html", {"pagina": pagina})
 
 

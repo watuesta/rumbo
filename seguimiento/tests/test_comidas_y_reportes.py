@@ -75,7 +75,11 @@ class ComidaConTipoYProteinaTests(TestCase):
     def test_historial_muestra_la_proteina_del_dia(self):
         Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.ALMUERZO, calorias=700,
                               proteina=Decimal("44.6"))
-        self.assertContains(self.client.get(reverse("historial")), "44,6 de 108 g proteína")  # mínimo: 1,2 × 90 kg
+        respuesta = self.client.get(reverse("historial"))
+        self.assertContains(respuesta, "44,6 g")
+        # El mínimo con 90 kg es 108 g: 44,6 no lo cumple y no se pinta de verde.
+        self.assertNotContains(respuesta, "historial-proteina cumplida")
+        self.assertFalse(respuesta.context["pagina"][0]["dias"][0]["proteina_cumplida"])
 
 
 class ProteinaEnInicioYPerfilTests(TestCase):

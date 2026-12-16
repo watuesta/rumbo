@@ -252,3 +252,26 @@ class ResumenPorPeriodoTests(SimpleTestCase):
         self.assertEqual([m["inicio"] for m in meses], [date(2026, 11, 1), date(2026, 12, 1)])
         self.assertEqual(meses[0]["calorias_total"], 6800)
         self.assertEqual(meses[1]["dias_con_comidas"], 1)
+
+
+class SemanasDelHistorialTests(SimpleTestCase):
+    def dia(self, fecha, kcal=None, pasos=None):
+        return {"fecha": fecha, "kcal": kcal, "pasos": pasos}
+
+    def test_agrupa_de_lunes_a_domingo_y_de_la_mas_reciente(self):
+        dias = [self.dia(date(2026, 12, d)) for d in (6, 7, 13, 14)]  # dom 6, lun 7, dom 13, lun 14
+        semanas = calculos.semanas_del_historial(dias)
+        self.assertEqual([s["lunes"] for s in semanas], [date(2026, 12, 14), date(2026, 12, 7), date(2026, 11, 30)])
+        self.assertEqual([d["fecha"].day for d in semanas[1]["dias"]], [13, 7])
+        self.assertEqual(semanas[1]["domingo"], date(2026, 12, 13))
+
+    def test_promedios_solo_con_los_dias_que_tienen_el_dato(self):
+        dias = [self.dia(date(2026, 12, 8), kcal=1800, pasos=6000), self.dia(date(2026, 12, 9), kcal=2001),
+                self.dia(date(2026, 12, 10))]
+        semana = calculos.semanas_del_historial(dias)[0]
+        self.assertEqual((semana["promedio_kcal"], semana["promedio_pasos"]), (1900, 6000))
+
+    def test_sin_datos_los_promedios_son_none(self):
+        semana = calculos.semanas_del_historial([self.dia(date(2026, 12, 8))])[0]
+        self.assertIsNone(semana["promedio_kcal"])
+        self.assertIsNone(semana["promedio_pasos"])

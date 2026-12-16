@@ -476,8 +476,93 @@ class CaloriasActivasTests(TestCase):
 
     def test_historial_muestra_las_activas(self):
         RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, pasos=8000, calorias_activas=350)
-        fila = self.client.get(reverse("historial")).context["pagina"][0]
-        self.assertEqual(fila["datos"], [(8000, "pasos"), (350, "kcal activas")])
+        dia = self.client.get(reverse("historial")).context["pagina"][0]["dias"][0]
+        self.assertEqual((dia["pasos"], dia["activas"]), (8000, 350))
+
+    def test_historial_suma_las_activas_al_objetivo_y_marca_el_exceso(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, calorias_activas=350)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy,
+                              calorias=self.objetivo + 400)
+        respuesta = self.client.get(reverse("historial"))
+        dia = respuesta.context["pagina"][0]["dias"][0]
+        self.assertEqual(dia["objetivo"], self.objetivo + 350)
+        self.assertEqual(dia["exceso"], 50)
+        self.assertContains(respuesta, '<span class="historial-exceso">+50</span>', html=True)
+        self.assertContains(respuesta, "avance-pasado")
+
+    def test_historial_dentro_del_objetivo_no_marca_exceso(self):
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=500)
+        respuesta = self.client.get(reverse("historial"))
+        self.assertIsNone(respuesta.context["pagina"][0]["dias"][0]["exceso"])
+        self.assertNotContains(respuesta, "avance-pasado")
+
+
+class HistorialTests(TestCase):
+    def setUp(self):
+        self.usuario = crear_usuario("ana")
+        self.client.force_login(self.usuario)
+        self.hoy = timezone.localdate()
+        self.lunes = calculos.lunes_de(self.hoy)
+        self.url = reverse("historial")
+
+    def test_agrupa_por_semana_con_promedios(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.lunes, pasos=6000)
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.lunes - timedelta(days=1), pasos=9000)
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.lunes - timedelta(days=2), pasos=7000)
+        Comida.objects.create(tipo=Comida.Tipo.CENA, usuario=self.usuario, fecha=self.lunes - timedelta(days=1),
+                              calorias=2000)
+        semanas = self.client.get(self.url).context["pagina"].object_list
+        self.assertEqual([s["titulo"] for s in semanas], ["Esta semana", "Semana pasada"])
+        self.assertEqual(semanas[1]["promedio_pasos"], 8000)
+        self.assertEqual(semanas[1]["promedio_kcal"], 2000)
+        self.assertIsNone(semanas[0]["promedio_kcal"])
+
+    def test_semanas_anteriores_se_nombran_por_fechas(self):
+        lunes = self.lunes - timedelta(days=21)
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=lunes, pasos=6000)
+        domingo = lunes + timedelta(days=6)
+        esperado = (f"{lunes.day} – {date_format(domingo, 'j b')}" if lunes.month == domingo.month
+                    else f"{date_format(lunes, 'j b')} – {date_format(domingo, 'j b')}")
+        if domingo.year != self.hoy.year:
+            esperado += f" {domingo.year}"
+        self.assertContains(self.client.get(self.url), esperado)
+
+    def test_cambio_de_peso_frente_al_pesaje_anterior(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy - timedelta(days=5), peso=Decimal("89.3"))
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy - timedelta(days=3), pasos=5000)
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, peso=Decimal("88.7"))
+        respuesta = self.client.get(self.url)
+        dias = [d for s in respuesta.context["pagina"] for d in s["dias"]]
+        self.assertEqual(dias[0]["cambio_peso"], Decimal("-0.6"))
+        self.assertIsNone(dias[-1]["cambio_peso"])  # el primer pesaje no tiene con qué compararse
+        self.assertContains(respuesta, "88,7 kg")
+        self.assertContains(respuesta, '<span class="cambio-baja">')
+
+    def test_proteina_cumplida_se_marca(self):
+        Comida.objects.create(tipo=Comida.Tipo.CENA, usuario=self.usuario, fecha=self.hoy, calorias=900,
+                              proteina=Decimal("120"))
+        self.assertContains(self.client.get(self.url), "historial-proteina cumplida")
+
+    def test_sin_perfil_completo_no_hay_objetivo_ni_barra(self):
+        Comida.objects.create(tipo=Comida.Tipo.CENA, usuario=self.usuario, fecha=self.hoy, calorias=900)
+        respuesta = self.client.get(self.url)
+        self.assertIsNone(respuesta.context["pagina"][0]["dias"][0]["objetivo"])
+        self.assertContains(respuesta, "<strong>900</strong> kcal")
+        self.assertNotContains(respuesta, "avance-fino")
+
+    def test_dia_solo_con_medidas(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, cintura=Decimal("90"))
+        self.assertContains(self.client.get(self.url), "Solo medidas")
+
+    def test_pagina_por_semanas_sin_partirlas(self):
+        for semana in range(10):
+            for dia in range(2):
+                RegistroDiario.objects.create(usuario=self.usuario,
+                                              fecha=self.lunes - timedelta(days=7 * semana - dia), pasos=5000)
+        primera = self.client.get(self.url).context["pagina"]
+        segunda = self.client.get(self.url + "?pagina=2").context["pagina"]
+        self.assertEqual((len(primera), len(segunda)), (8, 2))
+        self.assertTrue(all(len(s["dias"]) == 2 for s in [*primera, *segunda]))
 
 
 class GraficaCaloriasTests(TestCase):

@@ -53,6 +53,31 @@ def lunes_de(hoy):
     return hoy - timedelta(days=hoy.weekday())
 
 
+def semanas_del_historial(dias):
+    """Agrupa los días del historial en semanas de lunes a domingo.
+
+    dias son dicts con al menos "fecha", "kcal" y "pasos". Devuelve las semanas
+    de la más reciente a la más antigua, cada una con sus días en el mismo orden
+    y los promedios de kcal y pasos de los días que los tienen (None si ninguno).
+    """
+    por_lunes = {}
+    for dia in dias:
+        por_lunes.setdefault(lunes_de(dia["fecha"]), []).append(dia)
+    semanas = []
+    for lunes in sorted(por_lunes, reverse=True):
+        dias_semana = sorted(por_lunes[lunes], key=lambda d: d["fecha"], reverse=True)
+        kcal = [d["kcal"] for d in dias_semana if d["kcal"] is not None]
+        pasos = [d["pasos"] for d in dias_semana if d["pasos"] is not None]
+        semanas.append({
+            "lunes": lunes,
+            "domingo": lunes + timedelta(days=6),
+            "dias": dias_semana,
+            "promedio_kcal": round(sum(kcal) / len(kcal)) if kcal else None,
+            "promedio_pasos": round(sum(pasos) / len(pasos)) if pasos else None,
+        })
+    return semanas
+
+
 def promedio_pasos_semana(pasos_por_fecha, hoy):
     """Promedio de pasos de lunes a hoy, contando solo los días con pasos."""
     lunes = lunes_de(hoy)
