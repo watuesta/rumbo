@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -778,3 +779,50 @@ class CaloriasSemanaVistasTests(TestCase):
         self.assertContains(respuesta, "Esta semana")
         self.assertNotContains(respuesta, 'class="semana-barra"')
         self.assertContains(respuesta, "para ver el presupuesto de la semana")
+
+
+class AvisoMinimoSemanaTests(TestCase):
+    """El aviso del mínimo seguro nombra la cifra que queda bajo el mínimo en cada caso."""
+
+    LUNES = date(2026, 11, 16)
+
+    def setUp(self):
+        self.usuario = crear_usuario("ana")
+        self.client.force_login(self.usuario)
+
+    def inicio(self, hoy, calorias_por_dia):
+        with mock.patch("django.utils.timezone.localdate", return_value=hoy):
+            completar_perfil(self.usuario)
+            objetivo = self.client.get(reverse("inicio")).context["calorias"]["objetivo"]
+            for fecha, kcal in calorias_por_dia(objetivo).items():
+                Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=fecha, calorias=kcal)
+            return self.client.get(reverse("inicio"))
+
+    def test_sin_margen_despues_de_hoy(self):
+        miercoles = self.LUNES + timedelta(days=2)
+        # Lunes y martes se comen el presupuesto de jueves a domingo: lo que queda es solo lo de hoy.
+        respuesta = self.inicio(miercoles, lambda o: {self.LUNES: 3 * o, self.LUNES + timedelta(days=1): 3 * o,
+                                                        miercoles: 300})
+        self.assertEqual(respuesta.context["semana"]["por_dia"], 0)
+        self.assertContains(respuesta, "De mañana al domingo no queda nada del presupuesto.")
+        self.assertNotContains(respuesta, "Es menos de")
+
+    def test_el_domingo(self):
+        domingo = self.LUNES + timedelta(days=6)
+        # Seis días un poco por encima del objetivo dejan unas 900 kcal para el domingo.
+        respuesta = self.inicio(
+            domingo, lambda o: {self.LUNES + timedelta(days=i): o + (o - 900) // 6 for i in range(6)}
+        )
+        self.assertLess(respuesta.context["semana"]["restan"], 1200)
+        self.assertContains(respuesta, "Con lo de hoy no llegas a")
+        self.assertNotContains(respuesta, "Es menos de")
+
+    def test_por_dia_bajo_el_minimo(self):
+        miercoles = self.LUNES + timedelta(days=2)
+        # Lunes y martes dejan para jueves a domingo 100 kcal por día menos que el mínimo (1.200).
+        respuesta = self.inicio(
+            miercoles,
+            lambda o: {self.LUNES: o + 2 * (o - 1100), self.LUNES + timedelta(days=1): o + 2 * (o - 1100)},
+        )
+        self.assertEqual(respuesta.context["semana"]["por_dia"], 1100)
+        self.assertContains(respuesta, "Es menos de 1.200 kcal por día, el mínimo seguro.")
