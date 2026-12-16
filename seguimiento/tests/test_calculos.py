@@ -186,6 +186,24 @@ class ProteinaObjetivoTests(SimpleTestCase):
         self.assertIsNone(calculos.proteina_objetivo(None))
 
 
+class EstadoProteinaTests(SimpleTestCase):
+    objetivo = {"minimo": 100, "ideal": 130}
+
+    def test_bajo_el_minimo_cuenta_lo_que_falta_para_el_minimo(self):
+        self.assertEqual(calculos.estado_proteina(Decimal("62.5"), self.objetivo),
+                         {"estado": "bajo", "faltan": Decimal("37.5")})
+
+    def test_sin_proteina_anotada_cuenta_como_cero(self):
+        self.assertEqual(calculos.estado_proteina(None, self.objetivo), {"estado": "bajo", "faltan": 100})
+
+    def test_en_el_minimo_cuenta_lo_que_falta_para_el_ideal(self):
+        self.assertEqual(calculos.estado_proteina(100, self.objetivo), {"estado": "minimo", "faltan": 30})
+
+    def test_en_el_ideal_o_mas_no_falta_nada(self):
+        self.assertEqual(calculos.estado_proteina(130, self.objetivo), {"estado": "ideal", "faltan": 0})
+        self.assertEqual(calculos.estado_proteina(160, self.objetivo), {"estado": "ideal", "faltan": 0})
+
+
 class TipoPorHoraTests(SimpleTestCase):
     def test_cada_franja_del_dia(self):
         casos = {0: 1, 9: 1, 10: 2, 11: 2, 12: 3, 14: 3, 15: 4, 17: 4, 18: 5, 23: 5}
