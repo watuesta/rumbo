@@ -34,6 +34,21 @@
     <span>{{ hoy|date:"l j"|lower }}</span>
   </div>
   {% include "seguimiento/resumen_dia.html" %}
+  {# Los pasos del día solo van aquí: en el día ya están en su propia tarjeta. #}
+  <div class="resumen-fila" style="--uso: {% widthratio pasos_hoy perfil.meta_pasos 100 %}%">
+    <p class="resumen-cabeza">
+      <span class="resumen-cifra">{{ pasos_hoy }}<small>pasos</small></span>
+      {% if pasos_hoy >= perfil.meta_pasos %}
+        <span class="logro">
+          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Meta
+        </span>
+      {% else %}
+        <span class="resumen-total">de {{ perfil.meta_pasos }}</span>
+      {% endif %}
+    </p>
+    <div class="avance" role="img" aria-label="{{ pasos_hoy }} de {{ perfil.meta_pasos }} pasos de la meta del día"></div>
+  </div>
 </section>
 
 <section class="tarjeta tarjeta-semana" aria-labelledby="titulo-semana">

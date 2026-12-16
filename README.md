@@ -16,7 +16,8 @@ has avanzado hacia tu meta.
   has bajado desde el inicio y una barra de tu peso inicial a tu meta con el
   porcentaje recorrido y los kilos que faltan. **Hoy**: la misma tarjeta de
   calorías y proteína que ves en el día (lo que te queda del objetivo, la base
-  y las activas, y la proteína frente al mínimo y al ideal). **Esta semana**:
+  y las activas, y la proteína frente al mínimo y al ideal), más los pasos de
+  hoy frente a tu meta diaria. **Esta semana**:
   una barra por día de lunes a domingo con sus calorías frente al objetivo de
   ese día (naranja si te pasaste), lo consumido frente al presupuesto semanal y
   los pasos acumulados de la semana frente a tu meta semanal (la meta diaria

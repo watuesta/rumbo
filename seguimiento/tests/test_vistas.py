@@ -742,6 +742,22 @@ class CaloriasSemanaVistasTests(TestCase):
         self.assertEqual(respuesta.context["meta_pasos_semana"], 42000)
         self.assertContains(respuesta, f"<strong>{esperado:,}</strong> / 42.000".replace(",", "."))
 
+    def test_la_tarjeta_hoy_muestra_los_pasos_del_dia(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, pasos=5300)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.context["pasos_hoy"], 5300)
+        self.assertContains(respuesta, "5.300<small>pasos</small>")
+        self.assertContains(respuesta, '<span class="resumen-total">de 8.000</span>', html=True)
+
+    def test_pasos_del_dia_en_la_meta_marcan_el_logro(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, pasos=8000)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertNotContains(respuesta, '<span class="resumen-total">de 8.000</span>', html=True)
+        self.assertContains(respuesta, "\n          Meta\n")
+
+    def test_sin_pasos_hoy_muestra_cero(self):
+        self.assertContains(self.client.get(reverse("inicio")), "0<small>pasos</small>")
+
     def test_sin_datos_del_perfil_no_hay_presupuesto_semanal(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertIsNone(respuesta.context["semana"])

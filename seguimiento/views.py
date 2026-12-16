@@ -116,6 +116,7 @@ def inicio(request):
             "ultimo": ultimo,
             "peso_actual": peso,
             "progreso": calculos.progreso(perfil.peso_inicial, perfil.peso_meta, peso),
+            "pasos_hoy": pasos_semana.get(hoy) or 0,
             "pasos_semana": calculos.pasos_semana(pasos_semana, hoy),
             # La meta del perfil es por día; en la semana se compara contra los 7 días.
             "meta_pasos_semana": perfil.meta_pasos * 7,
