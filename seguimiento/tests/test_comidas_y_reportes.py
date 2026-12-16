@@ -94,15 +94,19 @@ class ProteinaEnInicioYPerfilTests(TestCase):
         Comida.objects.create(usuario=self.usuario, fecha=self.hoy - timedelta(days=1), tipo=Tipo.ALMUERZO,
                               calorias=700, proteina=Decimal("90"))
         respuesta = self.client.get(reverse("inicio"))
-        self.assertEqual(respuesta.context["proteina_hoy"], Decimal("60"))
-        self.assertEqual(respuesta.context["proteina_faltan"], 48)
+        # La tarjeta Hoy es la misma del día: solo cuenta lo de hoy.
+        self.assertEqual(respuesta.context["total_proteina"], Decimal("60"))
+        self.assertEqual(respuesta.context["proteina_estado"], {"estado": "bajo", "faltan": 48})
+        self.assertContains(respuesta, "Faltan 48 g para el mínimo.")
         for seccion in ("Peso", "Hoy", "Esta semana"):
             self.assertContains(respuesta, f">{seccion}</h2>")
 
     def test_inicio_marca_el_minimo_cumplido(self):
         Comida.objects.create(usuario=self.usuario, fecha=self.hoy, tipo=Tipo.ALMUERZO, calorias=700,
                               proteina=Decimal("120"))
-        self.assertContains(self.client.get(reverse("inicio")), "llegaste al mínimo")
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, 'class="logro"')
+        self.assertContains(respuesta, "Faltan 24 g para el ideal.")
 
     def test_boton_flotante_en_todas_las_secciones(self):
         boton = f'class="fab" href="{reverse("hoy")}"'

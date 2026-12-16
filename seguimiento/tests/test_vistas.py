@@ -396,9 +396,10 @@ class CaloriasObjetivoVistasTests(TestCase):
 
     def test_inicio_muestra_lo_que_queda_del_objetivo(self):
         Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=600)
-        contexto = self.client.get(reverse("inicio")).context
-        self.assertEqual(contexto["consumidas"], 600)
-        self.assertEqual(contexto["restan"], self.objetivo - 600)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertEqual(respuesta.context["total_calorias"], 600)
+        self.assertEqual(respuesta.context["restan"], self.objetivo - 600)
+        self.assertContains(respuesta, "kcal restantes")
 
     def test_dia_compara_el_total_con_el_objetivo(self):
         Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=3000)
@@ -679,18 +680,17 @@ class InicioNombreTests(TestCase):
         self.usuario = crear_usuario("ana")
         self.client.force_login(self.usuario)
 
-    def test_muestra_nombre_y_edad(self):
+    def test_saluda_por_el_nombre_sin_la_edad(self):
         self.usuario.first_name = "Ana"
         self.usuario.save()
         completar_perfil(self.usuario)
         respuesta = self.client.get(reverse("inicio"))
-        edad = calculos.edad(self.usuario.perfil.fecha_nacimiento, timezone.localdate())
-        self.assertContains(respuesta, f"Ana <span>{edad} años</span>", html=False)
+        self.assertContains(respuesta, '<h1 class="saludo">Hola, Ana</h1>', html=True)
+        self.assertNotContains(respuesta, "años")
 
-    def test_sin_nombre_ni_nacimiento_usa_el_usuario(self):
+    def test_sin_nombre_usa_el_usuario(self):
         respuesta = self.client.get(reverse("inicio"))
-        self.assertIsNone(respuesta.context["edad"])
-        self.assertContains(respuesta, '<h1 class="ruta-quien">ana</h1>', html=True)
+        self.assertContains(respuesta, '<h1 class="saludo">Hola, ana</h1>', html=True)
 
 
 class CaloriasSemanaVistasTests(TestCase):
@@ -709,14 +709,29 @@ class CaloriasSemanaVistasTests(TestCase):
         Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=otro, fecha=self.hoy, calorias=900)
         semana = self.client.get(reverse("inicio")).context["semana"]
         self.assertEqual(semana["consumidas"], 1100)
-        self.assertEqual(semana["dias_restantes"], 7 - self.hoy.weekday())
+        self.assertEqual(semana["dias_siguientes"], 6 - self.hoy.weekday())
         # Entran el lunes (si ya pasó), hoy y lo que falta; los demás días pasados no tienen comidas.
-        dias = semana["dias_restantes"] + (1 if self.hoy > self.lunes else 0)
+        dias = semana["dias_siguientes"] + 1 + (1 if self.hoy > self.lunes else 0)
         self.assertEqual(semana["presupuesto"], objetivo * dias)
+
+    def test_siete_barras_y_reparto_desde_manana(self):
+        completar_perfil(self.usuario)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=700)
+        respuesta = self.client.get(reverse("inicio"))
+        semana = respuesta.context["semana"]
+        self.assertEqual(respuesta.content.decode().count('class="semana-barra"'), 7)
+        self.assertContains(respuesta, "semana-dia-hoy")
+        if semana["dias_siguientes"] > 1:
+            manana = date_format(self.hoy + timedelta(days=1), "l").lower()
+            por_dia = f"{semana['por_dia']:,}".replace(",", ".")
+            self.assertContains(respuesta, f"Unas <strong>{por_dia} kcal por día</strong> de {manana} a domingo.")
+        elif semana["dias_siguientes"] == 0:
+            self.assertContains(respuesta, "Hoy cierras la semana con")
 
     def test_sin_datos_del_perfil_no_hay_presupuesto_semanal(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertIsNone(respuesta.context["semana"])
         # La sección queda con los pasos, sin el presupuesto de calorías.
         self.assertContains(respuesta, "Esta semana")
-        self.assertNotContains(respuesta, "hasta el domingo")
+        self.assertNotContains(respuesta, 'class="semana-barra"')
+        self.assertContains(respuesta, "para ver el presupuesto de la semana")

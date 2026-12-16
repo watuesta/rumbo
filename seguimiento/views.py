@@ -99,11 +99,10 @@ def inicio(request):
         .values_list("fecha", "total")
     )
     peso = ultimo.peso if ultimo else perfil.peso_inicial
-    consumidas = calorias_semana.get(hoy, 0)
-    proteina_hoy = suma_proteina(Comida.objects.filter(usuario=request.user, fecha=hoy))
-    proteina = calculos.proteina_objetivo(peso)
-    calorias = calorias_del_perfil(perfil, peso)
-    objetivo = calculos.objetivo_del_dia(calorias["objetivo"], activas_semana.get(hoy)) if calorias else None
+    resumen = resumen_del_dia(
+        perfil, peso, Comida.objects.filter(usuario=request.user, fecha=hoy), activas_semana.get(hoy)
+    )
+    calorias = resumen["calorias"]
     semana = (
         calculos.calorias_semana(calorias["objetivo"], calorias_semana, activas_semana, hoy) if calorias else None
     )
@@ -113,19 +112,14 @@ def inicio(request):
         {
             "perfil": perfil,
             "nombre": request.user.first_name or request.user.get_username(),
-            "edad": edad_del_perfil(perfil),
+            "hoy": hoy,
             "ultimo": ultimo,
             "peso_actual": peso,
             "progreso": calculos.progreso(perfil.peso_inicial, perfil.peso_meta, peso),
             "promedio_pasos": calculos.promedio_pasos_semana(pasos_semana, hoy),
-            "consumidas": consumidas,
-            "calorias": calorias,
-            "objetivo": objetivo,
-            "restan": objetivo - consumidas if objetivo is not None else None,
+            "rango_semana": rango_semana(lunes, hoy),
             "semana": semana,
-            "proteina": proteina,
-            "proteina_hoy": proteina_hoy or 0,
-            "proteina_faltan": max(proteina["minimo"] - (proteina_hoy or 0), 0),
+            **resumen,
         },
     )
 
@@ -171,16 +165,33 @@ def agregar_comida(request, fecha):
     return render_dia(request, fecha, registro, RegistroDiarioForm(instance=registro), form)
 
 
-def render_dia(request, fecha, registro, form, comida_form):
-    comidas = Comida.objects.filter(usuario=request.user, fecha=fecha)
-    hoy = timezone.localdate()
+def resumen_del_dia(perfil, peso, comidas, activas):
+    """Lo que necesita la tarjeta de calorías y proteína (resumen_dia.html).
+
+    La usan el día y el Inicio, para que los dos muestren exactamente lo mismo.
+    """
     total_calorias = sum(c.calorias for c in comidas)
-    peso = peso_actual(request.user, request.perfil)
-    calorias = calorias_del_perfil(request.perfil, peso)
-    activas = registro.calorias_activas if registro else None
+    calorias = calorias_del_perfil(perfil, peso)
     objetivo = calculos.objetivo_del_dia(calorias["objetivo"], activas) if calorias else None
     total_proteina = suma_proteina(comidas)
     proteina = calculos.proteina_objetivo(peso)
+    return {
+        "total_calorias": total_calorias,
+        "total_proteina": total_proteina or 0,
+        "proteina": proteina,
+        "proteina_estado": calculos.estado_proteina(total_proteina, proteina),
+        "calorias": calorias,
+        "activas": activas,
+        "objetivo": objetivo,
+        "restan": objetivo - total_calorias if objetivo is not None else None,
+    }
+
+
+def render_dia(request, fecha, registro, form, comida_form):
+    comidas = Comida.objects.filter(usuario=request.user, fecha=fecha)
+    hoy = timezone.localdate()
+    peso = peso_actual(request.user, request.perfil)
+    activas = registro.calorias_activas if registro else None
     return render(
         request,
         "seguimiento/dia.html",
@@ -193,14 +204,7 @@ def render_dia(request, fecha, registro, form, comida_form):
             "form": form,
             "comida_form": comida_form,
             "comidas": comidas,
-            "total_calorias": total_calorias,
-            "total_proteina": total_proteina or 0,
-            "proteina": proteina,
-            "proteina_estado": calculos.estado_proteina(total_proteina, proteina),
-            "calorias": calorias,
-            "activas": activas,
-            "objetivo": objetivo,
-            "restan": objetivo - total_calorias if objetivo is not None else None,
+            **resumen_del_dia(request.perfil, peso, comidas, activas),
         },
     )
 
