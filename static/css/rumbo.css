@@ -20,6 +20,9 @@
   --acento-texto: #25d366;
   --sobre-acento: #000000;
   --peligro: #ff7a6b;
+  /* Pasarse del objetivo: un aviso, no un error. */
+  --aviso: #f5a524;
+  --aviso-texto: #f5a524;
   --exito-fondo: #0f2a1a;
 }
 
@@ -35,6 +38,7 @@
     --tenue: #56635c;
     --acento-texto: #0b7a3b;
     --peligro: #b8322a;
+    --aviso-texto: #9a5b00;
     --exito-fondo: #dcf5e5;
   }
 }
@@ -47,6 +51,7 @@
   --tenue: #56635c;
   --acento-texto: #0b7a3b;
   --peligro: #b8322a;
+  --aviso-texto: #9a5b00;
   --exito-fondo: #dcf5e5;
 }
 
@@ -945,7 +950,7 @@ h2 {
   color: var(--tenue);
 }
 .resumen-pasada {
-  color: var(--peligro);
+  color: var(--aviso-texto);
 }
 .resumen-total {
   color: var(--tenue);
@@ -997,7 +1002,7 @@ h2 {
   animation: avanzar 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .avance-pasado::after {
-  background: var(--peligro);
+  background: var(--aviso);
 }
 .avance-marca {
   position: absolute;
