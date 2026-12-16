@@ -114,7 +114,7 @@ def objetivo_del_dia(objetivo, calorias_activas):
     return objetivo + (calorias_activas or 0)
 
 
-def calorias_semana(objetivo, calorias_por_fecha, activas_por_fecha, hoy):
+def calorias_semana(objetivo, calorias_por_fecha, activas_por_fecha, hoy, minimo=None):
     """Calorías de la semana de lunes a domingo frente a su presupuesto.
 
     El presupuesto suma el objetivo del día (con sus activas) de hoy, de los días
@@ -125,6 +125,11 @@ def calorias_semana(objetivo, calorias_por_fecha, activas_por_fecha, hoy):
     queda de hoy se reserva para hoy (si hoy ya te pasaste, el exceso ya achicó
     lo que queda y no se reserva nada); el domingo no hay días siguientes y
     `por_dia` es None. `dias` trae los siete días para dibujar sus barras.
+
+    `bajo_minimo` avisa si lo que toca por día queda por debajo del mínimo
+    seguro: de mañana al domingo, `por_dia` (aunque sea 0 o menos); el
+    domingo, lo que había para hoy al empezar el día. Si ya te pasaste del
+    presupuesto de la semana no aplica.
     """
     lunes = lunes_de(hoy)
     domingo = lunes + timedelta(days=6)
@@ -135,6 +140,8 @@ def calorias_semana(objetivo, calorias_por_fecha, activas_por_fecha, hoy):
     consumidas = sum(c for d, c in calorias_por_fecha.items() if lunes <= d <= hoy and c)
     restan = presupuesto - consumidas
     restan_hoy = objetivo_del_dia(objetivo, activas_por_fecha.get(hoy)) - (calorias_por_fecha.get(hoy) or 0)
+    por_dia = round((restan - max(restan_hoy, 0)) / len(siguientes)) if siguientes else None
+    disponible = por_dia if siguientes else restan + (calorias_por_fecha.get(hoy) or 0)
     dias = []
     for fecha in dias_entre(lunes, domingo):
         kcal = calorias_por_fecha.get(fecha) or None
@@ -155,7 +162,8 @@ def calorias_semana(objetivo, calorias_por_fecha, activas_por_fecha, hoy):
         "restan_hoy": restan_hoy,
         "dias_siguientes": len(siguientes),
         "primer_dia_siguiente": siguientes[0] if siguientes else None,
-        "por_dia": round((restan - max(restan_hoy, 0)) / len(siguientes)) if siguientes else None,
+        "por_dia": por_dia,
+        "bajo_minimo": minimo is not None and restan >= 0 and disponible < minimo,
         "dias_sin_comidas": len(pasados) - len(con_comidas),
         "dias": dias,
     }

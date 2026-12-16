@@ -758,6 +758,19 @@ class CaloriasSemanaVistasTests(TestCase):
     def test_sin_pasos_hoy_muestra_cero(self):
         self.assertContains(self.client.get(reverse("inicio")), "0<small>pasos</small>")
 
+    def test_avisa_del_minimo_seguro_cuando_lo_que_queda_no_alcanza(self):
+        objetivo = completar_perfil(self.usuario)
+        minimo = calculos.MINIMO_CALORIAS["F"]
+        siguientes = 6 - self.hoy.weekday()
+        if siguientes == 0:
+            self.skipTest("El domingo no hay días siguientes que repartir.")
+        # Comer hoy lo justo para que a cada día siguiente le toquen 100 kcal menos del mínimo.
+        comido = objetivo * (1 + siguientes) - siguientes * (minimo - 100)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=comido)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertTrue(respuesta.context["semana"]["bajo_minimo"])
+        self.assertContains(respuesta, "el mínimo seguro")
+
     def test_sin_datos_del_perfil_no_hay_presupuesto_semanal(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertIsNone(respuesta.context["semana"])

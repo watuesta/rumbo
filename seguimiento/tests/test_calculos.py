@@ -166,6 +166,44 @@ class CaloriasSemanaTests(SimpleTestCase):
         semana = calculos.calorias_semana(1500, calorias, {}, sabado)
         self.assertEqual(semana["restan"], 7 * 1500 - 6 * 3000)
 
+    def test_avisa_si_el_por_dia_queda_bajo_el_minimo(self):
+        miercoles = self.LUNES + timedelta(days=2)
+        calorias = {self.LUNES: 2300, self.LUNES + timedelta(days=1): 2300, miercoles: 600}
+        semana = calculos.calorias_semana(1500, calorias, {}, miercoles, minimo=1200)
+        # Quedan 5.300; 900 son de hoy y el resto da 1.100 por día de jueves a domingo.
+        self.assertEqual(semana["por_dia"], 1100)
+        self.assertTrue(semana["bajo_minimo"])
+
+    def test_avisa_aunque_lo_que_queda_sea_solo_lo_de_hoy(self):
+        miercoles = self.LUNES + timedelta(days=2)
+        calorias = {self.LUNES: 4500, self.LUNES + timedelta(days=1): 4500, miercoles: 300}
+        semana = calculos.calorias_semana(1500, calorias, {}, miercoles, minimo=1200)
+        self.assertGreaterEqual(semana["restan"], 0)
+        self.assertLessEqual(semana["por_dia"], 0)
+        self.assertTrue(semana["bajo_minimo"])
+
+    def test_el_domingo_compara_lo_que_habia_para_hoy(self):
+        domingo = self.LUNES + timedelta(days=6)
+        pasados = {self.LUNES + timedelta(days=i): 1550 for i in range(6)}
+        # Quedan 200 de la semana, pero con 1.000 ya comidos hoy, hoy tenía 1.200: el mínimo justo.
+        semana = calculos.calorias_semana(1500, {**pasados, domingo: 1000}, {}, domingo, minimo=1200)
+        self.assertEqual(semana["restan"], 200)
+        self.assertFalse(semana["bajo_minimo"])
+        # Con 1.600 por día hasta el sábado, el domingo empieza con 900: bajo el mínimo.
+        pasados = {self.LUNES + timedelta(days=i): 1600 for i in range(6)}
+        semana = calculos.calorias_semana(1500, pasados, {}, domingo, minimo=1200)
+        self.assertEqual(semana["restan"], 900)
+        self.assertTrue(semana["bajo_minimo"])
+
+    def test_no_avisa_con_margen_ni_si_ya_te_pasaste(self):
+        miercoles = self.LUNES + timedelta(days=2)
+        holgada = calculos.calorias_semana(1500, {miercoles: 500}, {}, miercoles, minimo=1200)
+        self.assertFalse(holgada["bajo_minimo"])
+        pasada = calculos.calorias_semana(1500, {self.LUNES: 9000, miercoles: 500}, {}, miercoles, minimo=1200)
+        self.assertLess(pasada["restan"], 0)
+        self.assertFalse(pasada["bajo_minimo"])
+        self.assertFalse(calculos.calorias_semana(1500, {}, {}, miercoles)["bajo_minimo"])
+
     def test_trae_los_siete_dias_con_su_objetivo(self):
         miercoles = self.LUNES + timedelta(days=2)
         calorias = {self.LUNES: 1800, self.LUNES + timedelta(days=1): 1400}
