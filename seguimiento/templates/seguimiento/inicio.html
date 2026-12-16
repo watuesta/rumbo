@@ -37,7 +37,7 @@
   {# Los pasos del día solo van aquí: en el día ya están en su propia tarjeta. #}
   <div class="resumen-fila" style="--uso: {% widthratio pasos_hoy perfil.meta_pasos 100 %}%">
     <p class="resumen-cabeza">
-      <span class="resumen-cifra">{{ pasos_hoy }}<small>pasos</small></span>
+      <span class="resumen-cifra"><span class="resumen-icono">{% include "iconos/pasos.svg" %}</span>{{ pasos_hoy }}<small>pasos</small></span>
       {% if pasos_hoy >= perfil.meta_pasos %}
         <span class="logro">
           <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -75,7 +75,7 @@
   {% endif %}
 
   <div class="semana-pie">
-    {% if semana %}<span><strong>{{ semana.consumidas }}</strong> de {{ semana.presupuesto }} kcal</span>{% endif %}
+    {% if semana %}<span class="semana-kcal">{% include "iconos/calorias.svg" %}<strong>{{ semana.consumidas }}</strong> de {{ semana.presupuesto }} kcal</span>{% endif %}
     <span class="semana-pasos">
       {% include "iconos/pasos.svg" %}
       <strong>{{ pasos_semana }}</strong> / {{ meta_pasos_semana }}<span class="solo-lector"> pasos en la semana, frente a la meta semanal</span>

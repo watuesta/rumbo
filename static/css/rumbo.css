@@ -408,21 +408,27 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0.25rem 1rem;
-  font-size: 0.9375rem;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.875rem;
   color: var(--tenue);
 }
 .semana-pie strong {
   color: var(--texto);
 }
+.semana-kcal,
 .semana-pasos {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-left: auto;
+  gap: 0.3rem;
   white-space: nowrap;
 }
+.semana-pasos {
+  margin-left: auto;
+}
+.semana-kcal .icono,
 .semana-pasos .icono {
+  width: 1rem;
+  height: 1rem;
   color: var(--acento-texto);
 }
 .semana-frase {
@@ -1217,6 +1223,20 @@ h2 {
 }
 .resumen-pasada {
   color: var(--aviso-texto);
+}
+/* Ícono delante de cada cifra: calorías, proteína y pasos. */
+.resumen-icono {
+  display: inline-flex;
+  margin-right: 0.4rem;
+  color: var(--acento-texto);
+  vertical-align: -0.05em;
+}
+.resumen-icono .icono {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.resumen-pasada .resumen-icono {
+  color: inherit;
 }
 .resumen-total {
   color: var(--tenue);

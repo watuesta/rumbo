@@ -3,7 +3,7 @@
 <div class="resumen-fila"{% if objetivo is not None %} style="--uso: {% widthratio total_calorias objetivo 100 %}%;{% if activas %} --marca: {% widthratio calorias.objetivo objetivo 100 %}%{% endif %}"{% endif %}>
   {% if objetivo is not None %}
     <p class="resumen-cabeza">
-      <span class="resumen-cifra{% if restan < 0 %} resumen-pasada{% endif %}">{{ restan|absoluto }}<small>{% if restan >= 0 %}kcal restantes{% else %}kcal de más{% endif %}</small></span>
+      <span class="resumen-cifra{% if restan < 0 %} resumen-pasada{% endif %}"><span class="resumen-icono">{% include "iconos/calorias.svg" %}</span>{{ restan|absoluto }}<small>{% if restan >= 0 %}kcal restantes{% else %}kcal de más{% endif %}</small></span>
       <span class="resumen-total">{{ total_calorias }} de {{ objetivo }}</span>
     </p>
     <div class="avance{% if restan < 0 %} avance-pasado{% endif %}" role="img" aria-label="{{ total_calorias }} de {{ objetivo }} kcal del objetivo del día">
@@ -17,7 +17,7 @@
     {% endif %}
   {% else %}
     <p class="resumen-cabeza">
-      <span class="resumen-cifra">{{ total_calorias }}<small>kcal consumidas</small></span>
+      <span class="resumen-cifra"><span class="resumen-icono">{% include "iconos/calorias.svg" %}</span>{{ total_calorias }}<small>kcal consumidas</small></span>
     </p>
     <p class="resumen-nota"><a href="{% url 'perfil' %}">Completa tu perfil</a> para ver tu objetivo del día.</p>
   {% endif %}
@@ -25,7 +25,7 @@
 
 <div class="resumen-fila" style="--uso: {% widthratio total_proteina proteina.ideal 100 %}%; --marca: {% widthratio proteina.minimo proteina.ideal 100 %}%">
   <p class="resumen-cabeza">
-    <span class="resumen-cifra">{{ total_proteina|gramos }} g<small>proteína</small></span>
+    <span class="resumen-cifra"><span class="resumen-icono">{% include "iconos/proteina.svg" %}</span>{{ total_proteina|gramos }} g<small>proteína</small></span>
     {% if proteina_estado.estado != "bajo" %}
       <span class="logro">
         <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
