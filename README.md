@@ -34,8 +34,11 @@ has avanzado hacia tu meta.
   medidas. En la misma pantalla agregas comidas: eliges cuál es (desayuno,
   media mañana, almuerzo, media tarde o cena; para hoy se sugiere según la
   hora) y anotas sus calorías, los gramos de proteína (opcional) y una
-  descripción corta. Las comidas se ven agrupadas por tipo, con el total del
-  día de calorías frente a tu objetivo y de proteína frente a tu mínimo.
+  descripción corta. Las comidas se ven agrupadas por tipo. Encima, un resumen
+  con dos barras: las calorías que te quedan (o las que te pasaste) del
+  objetivo del día, con una marca donde termina tu base si ese día sumaste
+  calorías activas; y la proteína del día, con una marca en el mínimo, el
+  ideal al final y cuánto te falta para la siguiente meta.
   Las calorías y la proteína las escribes tú; la app no las calcula.
   Las comidas registradas antes de que existieran los tipos quedaron
   clasificadas por la hora en que se anotaron, con la misma regla de la
