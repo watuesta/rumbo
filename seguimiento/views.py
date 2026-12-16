@@ -179,6 +179,8 @@ def render_dia(request, fecha, registro, form, comida_form):
     calorias = calorias_del_perfil(request.perfil, peso)
     activas = registro.calorias_activas if registro else None
     objetivo = calculos.objetivo_del_dia(calorias["objetivo"], activas) if calorias else None
+    total_proteina = suma_proteina(comidas)
+    proteina = calculos.proteina_objetivo(peso)
     return render(
         request,
         "seguimiento/dia.html",
@@ -192,11 +194,13 @@ def render_dia(request, fecha, registro, form, comida_form):
             "comida_form": comida_form,
             "comidas": comidas,
             "total_calorias": total_calorias,
-            "total_proteina": suma_proteina(comidas),
-            "proteina": calculos.proteina_objetivo(peso),
+            "total_proteina": total_proteina or 0,
+            "proteina": proteina,
+            "proteina_estado": calculos.estado_proteina(total_proteina, proteina),
             "calorias": calorias,
             "activas": activas,
             "objetivo": objetivo,
+            "restan": objetivo - total_calorias if objetivo is not None else None,
         },
     )
 

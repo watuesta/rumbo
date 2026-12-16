@@ -98,6 +98,34 @@ class DiaTests(TestCase):
     def test_registrar_hoy_lleva_al_dia_de_hoy(self):
         self.assertRedirects(self.client.get(reverse("hoy")), self.url)
 
+    def proteina_del_dia(self, gramos):
+        # Con 90 kg el mínimo es 108 g y el ideal 144 g.
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=500,
+                              proteina=Decimal(gramos))
+        return self.client.get(self.url)
+
+    def test_proteina_bajo_el_minimo(self):
+        respuesta = self.proteina_del_dia("80")
+        self.assertContains(respuesta, "Faltan 28 g para el mínimo.")
+        self.assertNotContains(respuesta, 'class="logro"')
+        self.assertContains(respuesta, "Mín. 108")
+        self.assertContains(respuesta, "Ideal 144")
+
+    def test_proteina_entre_el_minimo_y_el_ideal(self):
+        respuesta = self.proteina_del_dia("120.5")
+        self.assertContains(respuesta, "Faltan 23,5 g para el ideal.")
+        self.assertContains(respuesta, 'class="logro"')
+
+    def test_proteina_sobre_el_ideal(self):
+        respuesta = self.proteina_del_dia("150")
+        self.assertContains(respuesta, "Llegaste al ideal del día.")
+        self.assertEqual(respuesta.context["proteina_estado"]["estado"], "ideal")
+
+    def test_dia_sin_proteina_anotada_muestra_cero(self):
+        respuesta = self.client.get(self.url)
+        self.assertEqual(respuesta.context["total_proteina"], 0)
+        self.assertContains(respuesta, "Faltan 108 g para el mínimo.")
+
     def test_guardar_dos_veces_edita_el_mismo_registro(self):
         self.client.post(self.url, {"peso": "88"})
         self.client.post(self.url, {"peso": "88", "pasos": "7000"})
@@ -360,6 +388,35 @@ class CaloriasObjetivoVistasTests(TestCase):
         objetivo = f"{self.objetivo:,}".replace(",", ".")
         self.assertContains(respuesta, f"3.000 de {objetivo} kcal")
 
+    def test_dia_muestra_las_kcal_restantes(self):
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=500)
+        respuesta = self.client.get(reverse("dia", args=[self.hoy.isoformat()]))
+        self.assertEqual(respuesta.context["restan"], self.objetivo - 500)
+        self.assertContains(respuesta, "kcal restantes")
+        self.assertNotContains(respuesta, "avance-pasado")
+
+    def test_dia_pasado_del_objetivo_muestra_las_kcal_de_mas(self):
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=3000)
+        respuesta = self.client.get(reverse("dia", args=[self.hoy.isoformat()]))
+        self.assertEqual(respuesta.context["restan"], self.objetivo - 3000)
+        self.assertContains(respuesta, "kcal de más")
+        self.assertContains(respuesta, "avance-pasado")
+
+    def test_dia_sin_activas_no_marca_la_base(self):
+        respuesta = self.client.get(reverse("dia", args=[self.hoy.isoformat()]))
+        self.assertNotContains(respuesta, "Base ")
+        self.assertNotContains(respuesta, "activas</span>")
+
+    def test_dia_sin_datos_del_perfil_invita_a_completarlo(self):
+        perfil = self.usuario.perfil
+        perfil.altura_cm = None
+        perfil.save()
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=500)
+        respuesta = self.client.get(reverse("dia", args=[self.hoy.isoformat()]))
+        self.assertIsNone(respuesta.context["restan"])
+        self.assertContains(respuesta, "kcal consumidas")
+        self.assertContains(respuesta, "Completa tu perfil")
+
     def test_usa_el_ultimo_pesaje(self):
         RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, peso=Decimal("80"))
         edad = calculos.edad(date(1990, 5, 20), self.hoy)
@@ -393,6 +450,9 @@ class CaloriasActivasTests(TestCase):
         respuesta = self.client.get(self.url)
         self.assertEqual(respuesta.context["objetivo"], self.objetivo + 350)
         self.assertContains(respuesta, "500 de " + f"{self.objetivo + 350:,}".replace(",", ".") + " kcal")
+        # La barra marca dónde termina la base y cuánto suman las activas.
+        self.assertContains(respuesta, "Base " + f"{self.objetivo:,}".replace(",", "."))
+        self.assertContains(respuesta, "+350 activas")
         self.assertEqual(self.client.get(reverse("inicio")).context["restan"], self.objetivo + 350 - 500)
 
     def test_historial_muestra_las_activas(self):

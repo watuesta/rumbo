@@ -899,6 +899,139 @@ h2 {
   padding-bottom: calc(10rem + env(safe-area-inset-bottom));
 }
 
+/* ---------- Día: resumen de calorías y proteína ---------- */
+
+.resumen-dia {
+  padding: 0 1.1rem;
+  border: 1px solid var(--linea);
+  border-radius: 1rem;
+  background: var(--superficie);
+}
+.resumen-fila {
+  padding: 1rem 0 0.85rem;
+}
+.resumen-fila + .resumen-fila {
+  border-top: 1px solid var(--linea);
+}
+.resumen-fila > * + * {
+  margin-top: 0.6rem;
+}
+/* Cifra a la izquierda y total o logro a la derecha; si no caben en una
+   línea, lo de la derecha baja sin partir el texto de la cifra. */
+.resumen-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+.resumen-cabeza > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+.resumen-cifra {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.resumen-cifra small {
+  margin-left: 0.35em;
+  font-size: 0.875rem;
+  font-weight: 400;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  color: var(--tenue);
+}
+.resumen-pasada {
+  color: var(--peligro);
+}
+.resumen-total {
+  color: var(--tenue);
+  white-space: nowrap;
+}
+.resumen-nota {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--tenue);
+}
+.resumen-fila > .resumen-nota {
+  margin-top: 0.2rem;
+}
+.resumen-nota a {
+  color: var(--acento-texto);
+}
+
+/* Lo logrado del día: llegar al mínimo o al ideal de proteína. */
+.logro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  align-self: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--exito-fondo);
+  color: var(--acento-texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Avance del día: --uso es lo que llevas (puede pasar de 100 %) y --marca, la
+   meta intermedia (la base sin activas o el mínimo de proteína). Las dos
+   variables las pone la fila para que las etiquetas compartan la marca. */
+.avance {
+  position: relative;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--linea);
+}
+.avance::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: min(var(--uso, 0%), 100%);
+  border-radius: inherit;
+  background: var(--acento);
+  animation: avanzar 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.avance-pasado::after {
+  background: var(--peligro);
+}
+.avance-marca {
+  position: absolute;
+  top: -0.4rem;
+  bottom: -0.4rem;
+  left: var(--marca);
+  z-index: 1;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--texto);
+  box-shadow: 0 0 0 2px var(--superficie);
+}
+/* La primera etiqueta termina en la marca; si la de la derecha no cabe en lo
+   que queda, la primera cede espacio en lugar de montarse encima. */
+.avance-etiquetas {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--tenue);
+  white-space: nowrap;
+}
+.avance-etiquetas > :first-child {
+  width: var(--marca);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.avance-etiquetas > :last-child {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 /* ---------- Día: comidas por tipo ---------- */
 
 .comidas-grupo > * + * {

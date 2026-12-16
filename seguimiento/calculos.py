@@ -179,6 +179,20 @@ def proteina_objetivo(peso):
     }
 
 
+def estado_proteina(total, objetivo):
+    """Dónde está la proteína del día frente al mínimo y al ideal.
+
+    estado es "bajo", "minimo" (ya pasó el mínimo) o "ideal"; faltan son los
+    gramos hasta la siguiente meta (0 si llegó al ideal). total None cuenta como 0.
+    """
+    total = total or 0
+    if total < objetivo["minimo"]:
+        return {"estado": "bajo", "faltan": objetivo["minimo"] - total}
+    if total < objetivo["ideal"]:
+        return {"estado": "minimo", "faltan": objetivo["ideal"] - total}
+    return {"estado": "ideal", "faltan": 0}
+
+
 # Hora a partir de la cual se sugiere cada tipo de comida (los números son
 # los de Comida.Tipo). El formulario de hoy lo preselecciona; se puede cambiar.
 HORAS_POR_TIPO = [(18, 5), (15, 4), (12, 3), (10, 2), (0, 1)]
