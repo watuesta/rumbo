@@ -1,0 +1,46 @@
+{% load formato %}{% comment %}Tarjeta de calorías y proteína del día. La usan el día y el Inicio; el
+   contexto sale de views.resumen_del_dia.{% endcomment %}
+<div class="resumen-fila"{% if objetivo is not None %} style="--uso: {% widthratio total_calorias objetivo 100 %}%;{% if activas %} --marca: {% widthratio calorias.objetivo objetivo 100 %}%{% endif %}"{% endif %}>
+  {% if objetivo is not None %}
+    <p class="resumen-cabeza">
+      <span class="resumen-cifra{% if restan < 0 %} resumen-pasada{% endif %}"><span class="resumen-icono">{% include "iconos/calorias.svg" %}</span>{{ restan|absoluto }}<small>{% if restan >= 0 %}kcal restantes{% else %}kcal de más{% endif %}</small></span>
+      <span class="resumen-total">{{ total_calorias }} de {{ objetivo }}</span>
+    </p>
+    <div class="avance{% if restan < 0 %} avance-pasado{% endif %}" role="img" aria-label="{{ total_calorias }} de {{ objetivo }} kcal del objetivo del día">
+      {% if activas %}<span class="avance-marca"></span>{% endif %}
+    </div>
+    {% if activas %}
+      <div class="avance-etiquetas">
+        <span>Base {{ calorias.objetivo }}</span>
+        <span>+{{ activas }} activas</span>
+      </div>
+    {% endif %}
+  {% else %}
+    <p class="resumen-cabeza">
+      <span class="resumen-cifra"><span class="resumen-icono">{% include "iconos/calorias.svg" %}</span>{{ total_calorias }}<small>kcal consumidas</small></span>
+    </p>
+    <p class="resumen-nota"><a href="{% url 'perfil' %}">Completa tu perfil</a> para ver tu objetivo del día.</p>
+  {% endif %}
+</div>
+
+<div class="resumen-fila" style="--uso: {% widthratio total_proteina proteina.ideal 100 %}%; --marca: {% widthratio proteina.minimo proteina.ideal 100 %}%">
+  <p class="resumen-cabeza">
+    <span class="resumen-cifra"><span class="resumen-icono">{% include "iconos/proteina.svg" %}</span>{{ total_proteina|gramos }} g<small>proteína</small></span>
+    {% if proteina_estado.estado != "bajo" %}
+      <span class="logro">
+        <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {% if proteina_estado.estado == "ideal" %}Ideal{% else %}Mínimo{% endif %}
+      </span>
+    {% endif %}
+  </p>
+  <p class="resumen-nota">
+    {% if proteina_estado.estado == "bajo" %}Faltan {{ proteina_estado.faltan|gramos }} g para el mínimo.{% elif proteina_estado.estado == "minimo" %}Faltan {{ proteina_estado.faltan|gramos }} g para el ideal.{% else %}Llegaste al ideal del día.{% endif %}
+  </p>
+  <div class="avance" role="img" aria-label="{{ total_proteina|gramos }} g de proteína; mínimo {{ proteina.minimo }} g, ideal {{ proteina.ideal }} g">
+    <span class="avance-marca"></span>
+  </div>
+  <div class="avance-etiquetas">
+    <span>Mín. {{ proteina.minimo }}</span>
+    <span>Ideal {{ proteina.ideal }}</span>
+  </div>
+</div>

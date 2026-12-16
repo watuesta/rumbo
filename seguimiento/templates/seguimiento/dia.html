@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load formato %}
+{% load formato static %}
 {% block titulo %}{{ fecha|date:"j \d\e F"|lower }} · Rumbo{% endblock %}
 {% block boton_flotante %}{% endblock %}
 {% block contenido %}
@@ -28,15 +28,15 @@
 <form method="post" action="{% url 'dia' fecha.isoformat %}" class="form seccion" novalidate>
   {% csrf_token %}
   {% for e in form.non_field_errors %}<p class="form-error">{{ e }}</p>{% endfor %}
-  <div class="campos">
-    {% include "campo.html" with campo=form.peso unidad="kg" %}
-    {% include "campo.html" with campo=form.pasos %}
-    {% include "campo.html" with campo=form.calorias_activas unidad="kcal" ancho=True %}
+  <div class="datos-dia">
+    {% include "dato_tarjeta.html" with campo=form.calorias_activas icono="iconos/llama.svg" clase="dato-activas" unidad="kcal" %}
+    {% include "dato_tarjeta.html" with campo=form.pasos icono="iconos/pasos.svg" clase="dato-pasos" %}
   </div>
   <details class="medidas"{% if form.medidas_abiertas %} open{% endif %}>
     <summary>
-      <span class="medidas-titulo">Medidas</span>
-      <span class="medidas-cuenta">{% if form.medidas_anotadas %}{{ form.medidas_anotadas }} de {{ form.medidas_total }} en cm{% else %}En cm, opcionales{% endif %}</span>
+      <span class="medidas-icono">{% include "iconos/regla.svg" %}</span>
+      <span class="medidas-titulo">Medidas y peso</span>
+      <span class="medidas-cuenta">{% if form.medidas_anotadas %}{{ form.medidas_anotadas }} de {{ form.medidas_total }} en cm{% else %}Opcionales{% endif %}</span>
       <svg class="medidas-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </summary>
     <div class="medidas-cuerpo">
@@ -49,11 +49,20 @@
       </div>
     </div>
     {% if form.medidas_con_error %}
-      {# Los errores van aparte para que las filas no crezcan y las líneas guía sigan alineadas. #}
+      {# Los errores van aparte para que las filas de medidas no crezcan. #}
       <div class="medidas-errores">
         {% for campo in form.medidas_con_error %}{% for e in campo.errors %}<p class="campo-error">{{ campo.label }}: {{ e }}</p>{% endfor %}{% endfor %}
       </div>
     {% endif %}
+    <div class="campo medidas-peso">
+      <label for="{{ form.peso.id_for_label }}">Peso<span class="solo-lector"> (kg)</span></label>
+      <span class="caja-unidad">
+        <span class="prefijo" aria-hidden="true">{% include "iconos/balanza.svg" %}</span>
+        {{ form.peso }}
+        <span class="unidad" aria-hidden="true">kg</span>
+      </span>
+      {% for e in form.peso.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
+    </div>
   </details>
   <button type="submit" class="boton">Guardar día</button>
 </form>
@@ -62,50 +71,7 @@
   <h2 id="titulo-comidas">Comidas</h2>
 
   <div class="resumen-dia">
-    <div class="resumen-fila"{% if objetivo is not None %} style="--uso: {% widthratio total_calorias objetivo 100 %}%;{% if activas %} --marca: {% widthratio calorias.objetivo objetivo 100 %}%{% endif %}"{% endif %}>
-      {% if objetivo is not None %}
-        <p class="resumen-cabeza">
-          <span class="resumen-cifra{% if restan < 0 %} resumen-pasada{% endif %}">{{ restan|absoluto }}<small>{% if restan >= 0 %}kcal restantes{% else %}kcal de más{% endif %}</small></span>
-          <span class="resumen-total">{{ total_calorias }} de {{ objetivo }}</span>
-        </p>
-        <div class="avance{% if restan < 0 %} avance-pasado{% endif %}" role="img" aria-label="{{ total_calorias }} de {{ objetivo }} kcal del objetivo del día">
-          {% if activas %}<span class="avance-marca"></span>{% endif %}
-        </div>
-        {% if activas %}
-          <div class="avance-etiquetas">
-            <span>Base {{ calorias.objetivo }}</span>
-            <span>+{{ activas }} activas</span>
-          </div>
-        {% endif %}
-      {% else %}
-        <p class="resumen-cabeza">
-          <span class="resumen-cifra">{{ total_calorias }}<small>kcal consumidas</small></span>
-        </p>
-        <p class="resumen-nota"><a href="{% url 'perfil' %}">Completa tu perfil</a> para ver tu objetivo del día.</p>
-      {% endif %}
-    </div>
-
-    <div class="resumen-fila" style="--uso: {% widthratio total_proteina proteina.ideal 100 %}%; --marca: {% widthratio proteina.minimo proteina.ideal 100 %}%">
-      <p class="resumen-cabeza">
-        <span class="resumen-cifra">{{ total_proteina|gramos }} g<small>proteína</small></span>
-        {% if proteina_estado.estado != "bajo" %}
-          <span class="logro">
-            <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            {% if proteina_estado.estado == "ideal" %}Ideal{% else %}Mínimo{% endif %}
-          </span>
-        {% endif %}
-      </p>
-      <p class="resumen-nota">
-        {% if proteina_estado.estado == "bajo" %}Faltan {{ proteina_estado.faltan|gramos }} g para el mínimo.{% elif proteina_estado.estado == "minimo" %}Faltan {{ proteina_estado.faltan|gramos }} g para el ideal.{% else %}Llegaste al ideal del día.{% endif %}
-      </p>
-      <div class="avance" role="img" aria-label="{{ total_proteina|gramos }} g de proteína; mínimo {{ proteina.minimo }} g, ideal {{ proteina.ideal }} g">
-        <span class="avance-marca"></span>
-      </div>
-      <div class="avance-etiquetas">
-        <span>Mín. {{ proteina.minimo }}</span>
-        <span>Ideal {{ proteina.ideal }}</span>
-      </div>
-    </div>
+    {% include "seguimiento/resumen_dia.html" %}
   </div>
 
   {% if comidas %}
@@ -157,3 +123,4 @@
   </form>
 {% endif %}
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/dia.js' %}"></script>{% endblock %}

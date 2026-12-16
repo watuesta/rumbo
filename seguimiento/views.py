@@ -99,11 +99,10 @@ def inicio(request):
         .values_list("fecha", "total")
     )
     peso = ultimo.peso if ultimo else perfil.peso_inicial
-    consumidas = calorias_semana.get(hoy, 0)
-    proteina_hoy = suma_proteina(Comida.objects.filter(usuario=request.user, fecha=hoy))
-    proteina = calculos.proteina_objetivo(peso)
-    calorias = calorias_del_perfil(perfil, peso)
-    objetivo = calculos.objetivo_del_dia(calorias["objetivo"], activas_semana.get(hoy)) if calorias else None
+    resumen = resumen_del_dia(
+        perfil, peso, Comida.objects.filter(usuario=request.user, fecha=hoy), activas_semana.get(hoy)
+    )
+    calorias = resumen["calorias"]
     semana = (
         calculos.calorias_semana(calorias["objetivo"], calorias_semana, activas_semana, hoy) if calorias else None
     )
@@ -113,19 +112,17 @@ def inicio(request):
         {
             "perfil": perfil,
             "nombre": request.user.first_name or request.user.get_username(),
-            "edad": edad_del_perfil(perfil),
+            "hoy": hoy,
             "ultimo": ultimo,
             "peso_actual": peso,
             "progreso": calculos.progreso(perfil.peso_inicial, perfil.peso_meta, peso),
-            "promedio_pasos": calculos.promedio_pasos_semana(pasos_semana, hoy),
-            "consumidas": consumidas,
-            "calorias": calorias,
-            "objetivo": objetivo,
-            "restan": objetivo - consumidas if objetivo is not None else None,
+            "pasos_hoy": pasos_semana.get(hoy) or 0,
+            "pasos_semana": calculos.pasos_semana(pasos_semana, hoy),
+            # La meta del perfil es por día; en la semana se compara contra los 7 días.
+            "meta_pasos_semana": perfil.meta_pasos * 7,
+            "rango_semana": rango_semana(lunes, hoy),
             "semana": semana,
-            "proteina": proteina,
-            "proteina_hoy": proteina_hoy or 0,
-            "proteina_faltan": max(proteina["minimo"] - (proteina_hoy or 0), 0),
+            **resumen,
         },
     )
 
@@ -171,16 +168,33 @@ def agregar_comida(request, fecha):
     return render_dia(request, fecha, registro, RegistroDiarioForm(instance=registro), form)
 
 
-def render_dia(request, fecha, registro, form, comida_form):
-    comidas = Comida.objects.filter(usuario=request.user, fecha=fecha)
-    hoy = timezone.localdate()
+def resumen_del_dia(perfil, peso, comidas, activas):
+    """Lo que necesita la tarjeta de calorías y proteína (resumen_dia.html).
+
+    La usan el día y el Inicio, para que los dos muestren exactamente lo mismo.
+    """
     total_calorias = sum(c.calorias for c in comidas)
-    peso = peso_actual(request.user, request.perfil)
-    calorias = calorias_del_perfil(request.perfil, peso)
-    activas = registro.calorias_activas if registro else None
+    calorias = calorias_del_perfil(perfil, peso)
     objetivo = calculos.objetivo_del_dia(calorias["objetivo"], activas) if calorias else None
     total_proteina = suma_proteina(comidas)
     proteina = calculos.proteina_objetivo(peso)
+    return {
+        "total_calorias": total_calorias,
+        "total_proteina": total_proteina or 0,
+        "proteina": proteina,
+        "proteina_estado": calculos.estado_proteina(total_proteina, proteina),
+        "calorias": calorias,
+        "activas": activas,
+        "objetivo": objetivo,
+        "restan": objetivo - total_calorias if objetivo is not None else None,
+    }
+
+
+def render_dia(request, fecha, registro, form, comida_form):
+    comidas = Comida.objects.filter(usuario=request.user, fecha=fecha)
+    hoy = timezone.localdate()
+    peso = peso_actual(request.user, request.perfil)
+    activas = registro.calorias_activas if registro else None
     return render(
         request,
         "seguimiento/dia.html",
@@ -193,14 +207,7 @@ def render_dia(request, fecha, registro, form, comida_form):
             "form": form,
             "comida_form": comida_form,
             "comidas": comidas,
-            "total_calorias": total_calorias,
-            "total_proteina": total_proteina or 0,
-            "proteina": proteina,
-            "proteina_estado": calculos.estado_proteina(total_proteina, proteina),
-            "calorias": calorias,
-            "activas": activas,
-            "objetivo": objetivo,
-            "restan": objetivo - total_calorias if objetivo is not None else None,
+            **resumen_del_dia(request.perfil, peso, comidas, activas),
         },
     )
 
@@ -235,33 +242,70 @@ def borrar_dia(request, fecha):
     return redirect("historial")
 
 
+def rango_semana(lunes, hoy):
+    """"7 – 13 dic" o "30 nov – 6 dic", con el año si no es el actual."""
+    domingo = lunes + timedelta(days=6)
+    inicio = str(lunes.day) if lunes.month == domingo.month else date_format(lunes, r"j b")
+    fin = date_format(domingo, r"j b" if domingo.year == hoy.year else r"j b Y")
+    return f"{inicio} – {fin}"
+
+
+def titulo_semana(lunes, hoy):
+    """"Esta semana", "Semana pasada" o el rango de fechas."""
+    este_lunes = calculos.lunes_de(hoy)
+    if lunes == este_lunes:
+        return "Esta semana"
+    if lunes == este_lunes - timedelta(days=7):
+        return "Semana pasada"
+    return rango_semana(lunes, hoy)
+
+
 @perfil_requerido
 def historial(request):
+    hoy = timezone.localdate()
     registros = {r.fecha: r for r in RegistroDiario.objects.filter(usuario=request.user)}
-    calorias = {
+    comidas = {
         fila["fecha"]: fila
         for fila in Comida.objects.filter(usuario=request.user)
         .values("fecha")
         .annotate(total=Sum("calorias"), proteina=Sum("proteina"))
     }
-    # Como en el día, el mínimo de proteína sale del último peso.
-    minimo = calculos.proteina_objetivo(peso_actual(request.user, request.perfil))["minimo"]
-    filas = []
-    for f in sorted(registros.keys() | calorias.keys(), reverse=True):
+    # Como en el día y la gráfica, el mínimo de proteína y la base de calorías
+    # salen del último peso; las activas de cada día se suman a esa base.
+    peso = peso_actual(request.user, request.perfil)
+    minimo = calculos.proteina_objetivo(peso)["minimo"]
+    calorias = calorias_del_perfil(request.perfil, peso)
+    dias = []
+    peso_anterior = None
+    # De la más antigua a la más reciente, para comparar cada pesaje con el anterior.
+    for f in sorted(registros.keys() | comidas.keys()):
         registro = registros.get(f)
-        proteina = calorias.get(f, {}).get("proteina")
-        datos = [
-            (registro.pasos if registro else None, "pasos"),
-            (calorias.get(f, {}).get("total"), "kcal"),
-            (f"{floatformat(proteina, -1)} de {minimo}" if proteina is not None else None, "g proteína"),
-            (registro.calorias_activas if registro else None, "kcal activas"),
-        ]
-        filas.append({
+        kcal = comidas.get(f, {}).get("total")
+        proteina = comidas.get(f, {}).get("proteina")
+        activas = registro.calorias_activas if registro else None
+        peso_dia = registro.peso if registro else None
+        objetivo = (
+            calculos.objetivo_del_dia(calorias["objetivo"], activas) if calorias and kcal is not None else None
+        )
+        dias.append({
             "fecha": f,
-            "peso": registro.peso if registro else None,
-            "datos": [(valor, unidad) for valor, unidad in datos if valor is not None],
+            "kcal": kcal,
+            "objetivo": objetivo,
+            "exceso": kcal - objetivo if objetivo is not None and kcal > objetivo else None,
+            "pasos": registro.pasos if registro else None,
+            "activas": activas,
+            "proteina": proteina,
+            "proteina_cumplida": proteina is not None and proteina >= minimo,
+            "peso": peso_dia,
+            "cambio_peso": peso_dia - peso_anterior if peso_dia is not None and peso_anterior is not None else None,
         })
-    pagina = Paginator(filas, 30).get_page(request.GET.get("pagina"))
+        if peso_dia is not None:
+            peso_anterior = peso_dia
+    semanas = calculos.semanas_del_historial(dias)
+    for semana in semanas:
+        semana["titulo"] = titulo_semana(semana["lunes"], hoy)
+    # Se pagina por semanas para que ninguna quede partida entre dos páginas.
+    pagina = Paginator(semanas, 8).get_page(request.GET.get("pagina"))
     return render(request, "seguimiento/historial.html", {"pagina": pagina})
 
 

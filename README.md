@@ -12,26 +12,33 @@ Rumbo está pensada para usarse desde el celular en pocos segundos al día: anot
 el pesaje de la mañana, los pasos y lo que comiste, y la app te muestra cuánto
 has avanzado hacia tu meta.
 
-- **Inicio.** Tres secciones. **Peso**: tu último peso en grande y una línea
-  que va de tu peso inicial a tu meta, con un marcador en el punto donde estás,
-  y los kilos que has bajado y los que faltan. **Hoy**: las calorías de hoy con
-  lo que te queda de tu objetivo y la proteína de hoy frente a tu mínimo, con
-  una barra de avance. **Esta semana**: tu promedio de pasos (de lunes a hoy)
-  frente a tu meta diaria y el presupuesto semanal de calorías.
-- **Esta semana.** En el inicio, las calorías de lunes a domingo frente
-  a un presupuesto semanal, para saber si vas bien y cuánto margen tienes para el
-  fin de semana. Muestra lo consumido, lo que queda hasta el domingo y cuánto
-  puedes comer en promedio por día en los días que faltan. El presupuesto suma
-  el objetivo de hoy, de los días que faltan y de los días pasados en los que
-  anotaste comidas: un día sin anotar no cuenta como margen, y la app lo avisa.
-  También avisa si el promedio por día baja del mínimo seguro. Se reinicia cada
-  lunes.
+- **Inicio.** Un saludo y tres tarjetas. **Peso**: tu último peso, cuánto
+  has bajado desde el inicio y una barra de tu peso inicial a tu meta con el
+  porcentaje recorrido y los kilos que faltan. **Hoy**: la misma tarjeta de
+  calorías y proteína que ves en el día (lo que te queda del objetivo, la base
+  y las activas, y la proteína frente al mínimo y al ideal), más los pasos de
+  hoy frente a tu meta diaria. **Esta semana**:
+  una barra por día de lunes a domingo con sus calorías frente al objetivo de
+  ese día (naranja si te pasaste), lo consumido frente al presupuesto semanal y
+  los pasos acumulados de la semana frente a tu meta semanal (la meta diaria
+  del perfil por siete).
+- **Esta semana.** El presupuesto semanal de calorías suma el objetivo de hoy,
+  de los días que faltan y de los días pasados en los que anotaste comidas: un
+  día sin anotar no cuenta como margen, y la app lo avisa. La tarjeta dice
+  cuánto puedes comer en promedio por día de mañana al domingo: lo que te queda
+  de hoy se reserva para hoy (ya se ve en la tarjeta Hoy) y el resto se reparte
+  entre los días siguientes; si hoy te pasaste, el exceso sale de esos días. El
+  domingo muestra lo que te queda para cerrar la semana. También avisa si el
+  promedio por día baja del mínimo seguro. Se reinicia cada lunes.
 - **Registrar hoy.** Una sola pantalla por día con peso, pasos, calorías
   activas y medidas del cuerpo, todos opcionales: puedes anotar el peso en la
-  mañana y los pasos en la noche. Las medidas (pecho, cuello, brazo, antebrazo,
-  cintura, cadera, muslo y pantorrilla, en cm) van en un desplegable con una
-  figura que señala dónde se toma cada una; se abre solo si ese día ya tiene
-  medidas. En la misma pantalla agregas comidas: eliges cuál es (desayuno,
+  mañana y los pasos en la noche. Calorías activas y pasos van arriba, cada uno
+  en su tarjeta. El peso y las medidas (cuello, pecho, antebrazo, muslo, bíceps,
+  cintura, cadera y pantorrilla, en cm) van juntos en la tarjeta «Medidas y
+  peso», con una figura que marca con un anillo dónde se toma cada medida; el
+  anillo del campo que estás llenando se pone verde. En el computador la
+  tarjeta sale abierta; en el celular se abre sola solo si ese día ya tiene
+  peso o medidas. En la misma pantalla agregas comidas: eliges cuál es (desayuno,
   media mañana, almuerzo, media tarde o cena; para hoy se sugiere según la
   hora) y anotas sus calorías, los gramos de proteína (opcional) y una
   descripción corta. Las comidas se ven agrupadas por tipo. Encima, un resumen
@@ -48,9 +55,13 @@ has avanzado hacia tu meta.
   desayuno, la segunda como almuerzo y las demás como cena. Las calorías activas
   (ejercicio, movimiento) se suman al objetivo de ese día. Peso y medidas
   aceptan coma o punto decimal.
-- **Historial.** La lista de días registrados con peso, pasos, calorías y
-  proteína frente a tu mínimo. Desde
-  ahí abres cualquier día para corregirlo o borrarlo, y editas o borras comidas.
+- **Historial.** Los días registrados, agrupados por semana (de lunes a
+  domingo) con el promedio de calorías y de pasos de cada una. Cada día muestra
+  sus calorías frente al objetivo con una barra (naranja y con el exceso si te
+  pasaste), los pasos, las calorías activas, la proteína (en verde si llegaste
+  al mínimo) y, si te pesaste, el peso y cuánto cambió desde el pesaje
+  anterior. Desde ahí abres cualquier día para corregirlo o borrarlo, y editas
+  o borras comidas.
 - **Gráficas.** Peso diario con su promedio móvil de 7 días y la línea de la
   meta; pasos por día frente a la meta diaria; calorías totales por día frente
   al objetivo de cada día; y medidas del cuerpo, una a la vez: eliges cuál ver

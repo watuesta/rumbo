@@ -53,11 +53,35 @@ def lunes_de(hoy):
     return hoy - timedelta(days=hoy.weekday())
 
 
-def promedio_pasos_semana(pasos_por_fecha, hoy):
-    """Promedio de pasos de lunes a hoy, contando solo los días con pasos."""
+def semanas_del_historial(dias):
+    """Agrupa los días del historial en semanas de lunes a domingo.
+
+    dias son dicts con al menos "fecha", "kcal" y "pasos". Devuelve las semanas
+    de la más reciente a la más antigua, cada una con sus días en el mismo orden
+    y los promedios de kcal y pasos de los días que los tienen (None si ninguno).
+    """
+    por_lunes = {}
+    for dia in dias:
+        por_lunes.setdefault(lunes_de(dia["fecha"]), []).append(dia)
+    semanas = []
+    for lunes in sorted(por_lunes, reverse=True):
+        dias_semana = sorted(por_lunes[lunes], key=lambda d: d["fecha"], reverse=True)
+        kcal = [d["kcal"] for d in dias_semana if d["kcal"] is not None]
+        pasos = [d["pasos"] for d in dias_semana if d["pasos"] is not None]
+        semanas.append({
+            "lunes": lunes,
+            "domingo": lunes + timedelta(days=6),
+            "dias": dias_semana,
+            "promedio_kcal": round(sum(kcal) / len(kcal)) if kcal else None,
+            "promedio_pasos": round(sum(pasos) / len(pasos)) if pasos else None,
+        })
+    return semanas
+
+
+def pasos_semana(pasos_por_fecha, hoy):
+    """Pasos acumulados de lunes a hoy (0 si no hay); se comparan con la meta semanal."""
     lunes = lunes_de(hoy)
-    valores = [p for f, p in pasos_por_fecha.items() if lunes <= f <= hoy and p is not None]
-    return round(sum(valores) / len(valores)) if valores else None
+    return sum(p for f, p in pasos_por_fecha.items() if lunes <= f <= hoy and p)
 
 
 def edad(fecha_nacimiento, hoy):
@@ -95,27 +119,45 @@ def calorias_semana(objetivo, calorias_por_fecha, activas_por_fecha, hoy):
 
     El presupuesto suma el objetivo del día (con sus activas) de hoy, de los días
     que faltan hasta el domingo y de los días pasados con comidas: un día sin
-    anotar no se vuelve margen para el resto de la semana. `por_dia` reparte lo
-    que quedaba al empezar el día entre hoy y el domingo, para que lo comido hoy
-    no achique el promedio.
+    anotar no se vuelve margen para el resto de la semana.
+
+    `por_dia` reparte lo que queda entre los días de mañana al domingo. Lo que
+    queda de hoy se reserva para hoy (si hoy ya te pasaste, el exceso ya achicó
+    lo que queda y no se reserva nada); el domingo no hay días siguientes y
+    `por_dia` es None. `dias` trae los siete días para dibujar sus barras.
     """
     lunes = lunes_de(hoy)
     domingo = lunes + timedelta(days=6)
     pasados = dias_entre(lunes, hoy - timedelta(days=1))
     con_comidas = [d for d in pasados if calorias_por_fecha.get(d)]
-    restantes = dias_entre(hoy, domingo)
-    presupuesto = sum(objetivo_del_dia(objetivo, activas_por_fecha.get(d)) for d in con_comidas + restantes)
+    siguientes = dias_entre(hoy + timedelta(days=1), domingo)
+    presupuesto = sum(objetivo_del_dia(objetivo, activas_por_fecha.get(d)) for d in [*con_comidas, hoy, *siguientes])
     consumidas = sum(c for d, c in calorias_por_fecha.items() if lunes <= d <= hoy and c)
     restan = presupuesto - consumidas
+    restan_hoy = objetivo_del_dia(objetivo, activas_por_fecha.get(hoy)) - (calorias_por_fecha.get(hoy) or 0)
+    dias = []
+    for fecha in dias_entre(lunes, domingo):
+        kcal = calorias_por_fecha.get(fecha) or None
+        objetivo_dia = objetivo_del_dia(objetivo, activas_por_fecha.get(fecha))
+        dias.append({
+            "fecha": fecha,
+            "kcal": kcal,
+            "objetivo": objetivo_dia,
+            "cuando": "pasado" if fecha < hoy else "hoy" if fecha == hoy else "futuro",
+            "pasado_del_objetivo": kcal is not None and kcal > objetivo_dia,
+        })
     return {
         "lunes": lunes,
         "domingo": domingo,
         "consumidas": consumidas,
         "presupuesto": presupuesto,
         "restan": restan,
-        "dias_restantes": len(restantes),
-        "por_dia": round((restan + (calorias_por_fecha.get(hoy) or 0)) / len(restantes)),
+        "restan_hoy": restan_hoy,
+        "dias_siguientes": len(siguientes),
+        "primer_dia_siguiente": siguientes[0] if siguientes else None,
+        "por_dia": round((restan - max(restan_hoy, 0)) / len(siguientes)) if siguientes else None,
         "dias_sin_comidas": len(pasados) - len(con_comidas),
+        "dias": dias,
     }
 
 

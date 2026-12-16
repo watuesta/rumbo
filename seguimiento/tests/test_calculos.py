@@ -18,8 +18,8 @@ class PromedioMovilTests(SimpleTestCase):
         self.assertEqual(calculos.promedio_movil(pesajes, [date(2026, 11, 10)]), [None])
 
 
-class PromedioPasosSemanaTests(SimpleTestCase):
-    def test_cuenta_de_lunes_a_hoy_e_ignora_dias_sin_pasos(self):
+class PasosSemanaTests(SimpleTestCase):
+    def test_suma_de_lunes_a_hoy_e_ignora_dias_sin_pasos(self):
         hoy = date(2026, 11, 12)  # jueves
         pasos = {
             date(2026, 11, 8): 20_000,  # domingo anterior: fuera
@@ -27,10 +27,10 @@ class PromedioPasosSemanaTests(SimpleTestCase):
             date(2026, 11, 10): None,
             date(2026, 11, 11): 9_000,
         }
-        self.assertEqual(calculos.promedio_pasos_semana(pasos, hoy), 7_500)
+        self.assertEqual(calculos.pasos_semana(pasos, hoy), 15_000)
 
-    def test_sin_pasos_devuelve_none(self):
-        self.assertIsNone(calculos.promedio_pasos_semana({}, date(2026, 11, 12)))
+    def test_sin_pasos_es_cero(self):
+        self.assertEqual(calculos.pasos_semana({}, date(2026, 11, 12)), 0)
 
 
 class ProgresoTests(SimpleTestCase):
@@ -108,8 +108,10 @@ class CaloriasSemanaTests(SimpleTestCase):
         semana = calculos.calorias_semana(1500, {self.LUNES: 600}, {}, self.LUNES)
         self.assertEqual(semana["presupuesto"], 7 * 1500)
         self.assertEqual(semana["restan"], 7 * 1500 - 600)
-        self.assertEqual(semana["dias_restantes"], 7)
-        # Lo comido hoy no achica el promedio: sigue siendo el objetivo completo.
+        self.assertEqual(semana["restan_hoy"], 900)
+        self.assertEqual(semana["dias_siguientes"], 6)
+        self.assertEqual(semana["primer_dia_siguiente"], self.LUNES + timedelta(days=1))
+        # Las 900 que quedan hoy se reservan para hoy: de martes a domingo, el objetivo completo.
         self.assertEqual(semana["por_dia"], 1500)
         self.assertEqual(semana["domingo"], date(2026, 11, 22))
 
@@ -121,30 +123,58 @@ class CaloriasSemanaTests(SimpleTestCase):
         self.assertEqual(semana["presupuesto"], 6 * 1500)
         self.assertEqual(semana["consumidas"], 1400)
         self.assertEqual(semana["dias_sin_comidas"], 1)
-        self.assertEqual(semana["dias_restantes"], 5)
+        self.assertEqual(semana["dias_siguientes"], 4)
 
-    def test_las_activas_suman_al_presupuesto(self):
+    def test_el_domingo_no_reparte_entre_dias_siguientes(self):
         domingo = self.LUNES + timedelta(days=6)
         calorias = {self.LUNES + timedelta(days=i): 1500 for i in range(6)}
         semana = calculos.calorias_semana(1500, calorias, {self.LUNES: 300, domingo: 200}, domingo)
         self.assertEqual(semana["presupuesto"], 7 * 1500 + 500)
         self.assertEqual(semana["restan"], 1500 + 500)
-        self.assertEqual(semana["por_dia"], 2000)
+        self.assertEqual(semana["dias_siguientes"], 0)
+        self.assertIsNone(semana["primer_dia_siguiente"])
+        self.assertIsNone(semana["por_dia"])
+
+    def test_por_dia_no_cuenta_lo_que_queda_de_hoy(self):
+        # Como en el mockup: un martes con lo de hoy sin terminar.
+        martes = self.LUNES + timedelta(days=1)
+        calorias = {self.LUNES: 1735, martes: 1862}
+        semana = calculos.calorias_semana(2000, calorias, {}, martes)
+        self.assertEqual(semana["restan"], 14000 - 3597)
+        self.assertEqual(semana["restan_hoy"], 138)
+        # Lo que queda menos lo de hoy, entre miércoles y domingo; el texto usa los mismos 5 días.
+        self.assertEqual(semana["por_dia"], round((14000 - 3597 - 138) / 5))
+        self.assertEqual(semana["por_dia"] * semana["dias_siguientes"] + semana["restan_hoy"], semana["restan"])
+
+    def test_si_hoy_te_pasaste_el_exceso_sale_de_los_dias_siguientes(self):
+        miercoles = self.LUNES + timedelta(days=2)
+        calorias = {self.LUNES: 1500, self.LUNES + timedelta(days=1): 1500, miercoles: 2000}
+        semana = calculos.calorias_semana(1500, calorias, {}, miercoles)
+        self.assertEqual(semana["restan_hoy"], -500)
+        self.assertEqual(semana["por_dia"], (4 * 1500 - 500) / 4)
+
+    def test_por_dia_reparte_el_margen_de_los_dias_pasados(self):
+        miercoles = self.LUNES + timedelta(days=2)
+        calorias = {self.LUNES: 1200, self.LUNES + timedelta(days=1): 1300, miercoles: 800}
+        semana = calculos.calorias_semana(1500, calorias, {}, miercoles)
+        # Lunes y martes dejaron 500 kcal de margen para los cuatro días después de hoy.
+        self.assertEqual(semana["por_dia"], 1625)
 
     def test_restan_negativo_si_te_pasas(self):
         sabado = self.LUNES + timedelta(days=5)
         calorias = {self.LUNES + timedelta(days=i): 3000 for i in range(6)}
         semana = calculos.calorias_semana(1500, calorias, {}, sabado)
         self.assertEqual(semana["restan"], 7 * 1500 - 6 * 3000)
-        # Lo que quedaba al empezar el sábado, repartido entre sábado y domingo.
-        self.assertEqual(semana["por_dia"], (7 * 1500 - 5 * 3000) // 2)
 
-    def test_por_dia_reparte_el_margen_de_los_dias_pasados(self):
+    def test_trae_los_siete_dias_con_su_objetivo(self):
         miercoles = self.LUNES + timedelta(days=2)
-        calorias = {self.LUNES: 1200, self.LUNES + timedelta(days=1): 1300, miercoles: 800}
-        semana = calculos.calorias_semana(1500, calorias, {}, miercoles)
-        # Lunes y martes dejaron 500 kcal de margen para los cinco días que quedan.
-        self.assertEqual(semana["por_dia"], 1600)
+        calorias = {self.LUNES: 1800, self.LUNES + timedelta(days=1): 1400}
+        dias = calculos.calorias_semana(1500, calorias, {self.LUNES: 200}, miercoles)["dias"]
+        self.assertEqual(len(dias), 7)
+        self.assertEqual([d["cuando"] for d in dias], ["pasado", "pasado", "hoy", *["futuro"] * 4])
+        self.assertEqual((dias[0]["objetivo"], dias[0]["pasado_del_objetivo"]), (1700, True))
+        self.assertFalse(dias[1]["pasado_del_objetivo"])
+        self.assertIsNone(dias[2]["kcal"])
 
 
 class DiasEnObjetivoTests(SimpleTestCase):
@@ -252,3 +282,26 @@ class ResumenPorPeriodoTests(SimpleTestCase):
         self.assertEqual([m["inicio"] for m in meses], [date(2026, 11, 1), date(2026, 12, 1)])
         self.assertEqual(meses[0]["calorias_total"], 6800)
         self.assertEqual(meses[1]["dias_con_comidas"], 1)
+
+
+class SemanasDelHistorialTests(SimpleTestCase):
+    def dia(self, fecha, kcal=None, pasos=None):
+        return {"fecha": fecha, "kcal": kcal, "pasos": pasos}
+
+    def test_agrupa_de_lunes_a_domingo_y_de_la_mas_reciente(self):
+        dias = [self.dia(date(2026, 12, d)) for d in (6, 7, 13, 14)]  # dom 6, lun 7, dom 13, lun 14
+        semanas = calculos.semanas_del_historial(dias)
+        self.assertEqual([s["lunes"] for s in semanas], [date(2026, 12, 14), date(2026, 12, 7), date(2026, 11, 30)])
+        self.assertEqual([d["fecha"].day for d in semanas[1]["dias"]], [13, 7])
+        self.assertEqual(semanas[1]["domingo"], date(2026, 12, 13))
+
+    def test_promedios_solo_con_los_dias_que_tienen_el_dato(self):
+        dias = [self.dia(date(2026, 12, 8), kcal=1800, pasos=6000), self.dia(date(2026, 12, 9), kcal=2001),
+                self.dia(date(2026, 12, 10))]
+        semana = calculos.semanas_del_historial(dias)[0]
+        self.assertEqual((semana["promedio_kcal"], semana["promedio_pasos"]), (1900, 6000))
+
+    def test_sin_datos_los_promedios_son_none(self):
+        semana = calculos.semanas_del_historial([self.dia(date(2026, 12, 8))])[0]
+        self.assertIsNone(semana["promedio_kcal"])
+        self.assertIsNone(semana["promedio_pasos"])

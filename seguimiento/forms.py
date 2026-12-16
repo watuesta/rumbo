@@ -92,9 +92,10 @@ class PerfilForm(forms.ModelForm):
         return datos
 
 
-# Medidas del cuerpo en el orden en que se ven junto a la figura.
-MEDIDAS_IZQUIERDA = ["pecho", "brazo", "antebrazo", "muslo"]
-MEDIDAS_DERECHA = ["cuello", "cintura", "cadera", "pantorrilla"]
+# Medidas del cuerpo en el orden en que se ven junto a la figura: el bíceps va
+# a la derecha, al lado del brazo flexionado.
+MEDIDAS_IZQUIERDA = ["cuello", "pecho", "antebrazo", "muslo"]
+MEDIDAS_DERECHA = ["brazo", "cintura", "cadera", "pantorrilla"]
 MEDIDAS = MEDIDAS_IZQUIERDA + MEDIDAS_DERECHA
 
 
@@ -105,7 +106,8 @@ class RegistroDiarioForm(forms.ModelForm):
         field_classes = {"peso": DecimalFlexible, **{m: DecimalFlexible for m in MEDIDAS}}
         labels = {
             "peso": "Peso", "pasos": "Pasos", "calorias_activas": "Calorías activas",
-            **{m: m.capitalize() for m in MEDIDAS},
+            # El campo se llama brazo, pero lo que se mide es el bíceps.
+            **{m: m.capitalize() for m in MEDIDAS}, "brazo": "Bíceps",
         }
         widgets = {
             "peso": decimal_widget(),
@@ -146,8 +148,9 @@ class RegistroDiarioForm(forms.ModelForm):
 
     @property
     def medidas_abiertas(self):
-        """El desplegable se abre si ya hay medidas o si alguna tiene error."""
-        return bool(self.medidas_anotadas or self.medidas_con_error)
+        """El desplegable de medidas y peso se abre si ya tiene datos o algún error."""
+        hay_peso = self["peso"].value() not in (None, "")
+        return bool(hay_peso or self["peso"].errors or self.medidas_anotadas or self.medidas_con_error)
 
     def clean(self):
         datos = super().clean()

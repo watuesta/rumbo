@@ -1,125 +1,111 @@
 {% extends "base.html" %}
 {% load formato %}
 {% block contenido %}
-<h1 class="ruta-quien">{{ nombre }}{% if edad is not None %} <span>{{ edad }} años</span>{% endif %}</h1>
+<h1 class="saludo">Hola, {{ nombre }}</h1>
 
 <div class="tablero tablero-inicio">
-<section class="ruta" aria-labelledby="titulo-peso">
-  <div class="seccion-titulo">
-    <h2 id="titulo-peso">Peso</h2>
-    <span>{% if ultimo %}pesaje del {{ ultimo.fecha|date:"j \d\e F"|lower }}{% else %}peso inicial{% endif %}</span>
+<section class="tarjeta tarjeta-peso" aria-labelledby="titulo-peso">
+  <div class="tarjeta-titulo">
+    <h2 id="titulo-peso"><span class="tarjeta-icono">{% include "iconos/balanza.svg" %}</span>Peso</h2>
+    <span>{% if ultimo %}{{ ultimo.fecha|date:"j b" }}{% else %}peso inicial{% endif %}</span>
   </div>
-  <p class="ruta-cifra">{{ peso_actual|kg }}<small>kg</small></p>
-  {% if not ultimo %}<p class="ruta-nota">Registra tu primer pesaje.</p>{% endif %}
-
-  <div class="trayecto" style="--progreso: {{ progreso.fraccion|stringformat:'.3f' }}" role="img"
-       aria-label="Llevas {{ progreso.perdidos|kg }} kg de {{ perfil.peso_inicial|kg }} a {{ perfil.peso_meta|kg }} kg">
-    <span class="trayecto-marcador"></span>
-    <span class="trayecto-meta"></span>
+  <div class="peso-cabeza">
+    <p class="peso-cifra">{{ peso_actual|kg }}<small>kg</small></p>
+    {% if progreso.perdidos > 0 %}
+      <span class="logro"><span aria-hidden="true">↓</span><span class="solo-lector">Bajaste</span> {{ progreso.perdidos|kg }} kg</span>
+    {% elif progreso.perdidos < 0 %}
+      <span class="logro logro-neutro"><span aria-hidden="true">↑</span><span class="solo-lector">Subiste</span> {{ progreso.perdidos|kg_abs }} kg</span>
+    {% endif %}
   </div>
-  <div class="trayecto-extremos">
-    <span>Inicio {{ perfil.peso_inicial|kg }}</span>
-    <span>Meta {{ perfil.peso_meta|kg }}</span>
+  <div class="avance" style="--uso: {% widthratio progreso.fraccion 1 100 %}%" role="img"
+       aria-label="Llevas {% widthratio progreso.fraccion 1 100 %} % del camino de {{ perfil.peso_inicial|kg }} a {{ perfil.peso_meta|kg }} kg"></div>
+  <div class="peso-extremos">
+    <span>{{ perfil.peso_inicial|kg }}</span>
+    <span class="peso-progreso">{% if progreso.faltan > 0 %}{% widthratio progreso.fraccion 1 100 %} % · faltan {{ progreso.faltan|kg }} kg{% else %}Llegaste a la meta{% endif %}</span>
+    <span>{{ perfil.peso_meta|kg }}</span>
   </div>
-
-  <p class="ruta-balance">
-    {% if progreso.perdidos > 0 %}Has bajado {{ progreso.perdidos|kg }} kg.{% elif progreso.perdidos < 0 %}Estás {{ progreso.perdidos|kg_abs }} kg por encima del inicio.{% else %}Estás en tu punto de partida.{% endif %}
-    {% if progreso.faltan > 0 %}Faltan {{ progreso.faltan|kg }} kg.{% else %}Llegaste a la meta.{% endif %}
-  </p>
+  {% if not ultimo %}<p class="resumen-nota">Registra tu primer pesaje.</p>{% endif %}
 </section>
 
 <div class="tablero-columna">
-<section class="seccion hoy" aria-labelledby="titulo-hoy">
-  <div class="seccion-titulo">
+<section class="resumen-dia" aria-labelledby="titulo-hoy">
+  <div class="tarjeta-titulo">
     <h2 id="titulo-hoy">Hoy</h2>
-    <span>{% now "l j \d\e F" as fecha_hoy %}{{ fecha_hoy|lower }}</span>
+    <span>{{ hoy|date:"l j"|lower }}</span>
   </div>
-
-  <dl class="cifras">
-    <div>
-      <dt>Calorías</dt>
-      <dd>{{ consumidas }}<small>kcal consumidas</small></dd>
-    </div>
-    <div>
-      {% if calorias %}
-        <dt>{% if restan >= 0 %}Te quedan{% else %}Te pasaste{% endif %}</dt>
-        <dd>{{ restan|absoluto }}<small>de {{ objetivo }} kcal</small></dd>
+  {% include "seguimiento/resumen_dia.html" %}
+  {# Los pasos del día solo van aquí: en el día ya están en su propia tarjeta. #}
+  <div class="resumen-fila" style="--uso: {% widthratio pasos_hoy perfil.meta_pasos 100 %}%">
+    <p class="resumen-cabeza">
+      <span class="resumen-cifra"><span class="resumen-icono">{% include "iconos/pasos.svg" %}</span>{{ pasos_hoy }}<small>pasos</small></span>
+      {% if pasos_hoy >= perfil.meta_pasos %}
+        <span class="logro">
+          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Meta
+        </span>
       {% else %}
-        <dt>Objetivo</dt>
-        <dd>–<small><a href="{% url 'perfil' %}">Completa tu perfil</a></small></dd>
+        <span class="resumen-total">de {{ perfil.meta_pasos }}</span>
       {% endif %}
-    </div>
-    <div>
-      <dt>Proteína</dt>
-      <dd>{{ proteina_hoy|gramos }} g<small>de {{ proteina.minimo }} g mínimo</small></dd>
-    </div>
-    <div>
-      {% if proteina_faltan %}
-        <dt>Te faltan</dt>
-        <dd>{{ proteina_faltan|gramos }} g<small>para el mínimo</small></dd>
-      {% else %}
-        <dt>Proteína</dt>
-        <dd>Cumplida<small>llegaste al mínimo</small></dd>
-      {% endif %}
-    </div>
-  </dl>
-
-  <div class="medidor" style="--uso: {% widthratio proteina_hoy proteina.minimo 100 %}%" role="img"
-       aria-label="{{ proteina_hoy|gramos }} de {{ proteina.minimo }} g de proteína mínima"></div>
-  <div class="trayecto-extremos"><span>Proteína de hoy</span><span>{{ proteina.minimo }} g</span></div>
+    </p>
+    <div class="avance" role="img" aria-label="{{ pasos_hoy }} de {{ perfil.meta_pasos }} pasos de la meta del día"></div>
+  </div>
 </section>
 
-<section class="seccion semana" aria-labelledby="semana-titulo">
-  <div class="seccion-titulo">
-    <h2 id="semana-titulo">Esta semana</h2>
-    {% if semana %}<span>{{ semana.lunes|date:"j M"|lower }} – {{ semana.domingo|date:"j M"|lower }}</span>{% endif %}
+<section class="tarjeta tarjeta-semana" aria-labelledby="titulo-semana">
+  <div class="tarjeta-titulo">
+    <h2 id="titulo-semana">Esta semana</h2>
+    <span>{{ rango_semana }}</span>
   </div>
 
-  <dl class="cifras">
-    <div>
-      <dt>Pasos</dt>
-      <dd>
-        {% if promedio_pasos is not None %}{{ promedio_pasos }}{% else %}–{% endif %}
-        <small>promedio diario</small>
-      </dd>
-    </div>
-    <div>
-      <dt>Meta diaria</dt>
-      <dd>{{ perfil.meta_pasos }}<small>pasos</small></dd>
-    </div>
-    {% if semana %}
-      <div>
-        <dt>Calorías</dt>
-        <dd>{{ semana.consumidas }}<small>de {{ semana.presupuesto }} kcal</small></dd>
-      </div>
-      <div>
-        <dt>{% if semana.restan >= 0 %}Te quedan{% else %}Te pasaste{% endif %}</dt>
-        <dd>{{ semana.restan|absoluto }}<small>{% if semana.restan >= 0 %}kcal hasta el domingo{% else %}kcal sobre el presupuesto{% endif %}</small></dd>
-      </div>
-    {% endif %}
-  </dl>
+  {% if semana %}
+    <ol class="semana-barras">
+      {% for d in semana.dias %}
+        <li class="semana-dia-{{ d.cuando }}{% if d.pasado_del_objetivo %} semana-dia-pasado-del-objetivo{% endif %}"
+            style="--uso: {% if d.kcal %}{% widthratio d.kcal d.objetivo 100 %}{% else %}0{% endif %}%">
+          {% if d.cuando == "futuro" %}
+            <span class="semana-barra" role="img" aria-label="{{ d.fecha|date:'l'|lower }}: todavía no llega"></span>
+          {% else %}
+            <a class="semana-barra" href="{% url 'dia' d.fecha.isoformat %}"
+               aria-label="{{ d.fecha|date:'l'|lower }}: {% if d.kcal %}{{ d.kcal }} de {{ d.objetivo }} kcal{% else %}sin comidas{% endif %}"></a>
+          {% endif %}
+          <span class="semana-letra" aria-hidden="true">{{ d.fecha|date:"D"|first }}</span>
+        </li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+
+  <div class="semana-pie">
+    {% if semana %}<span class="semana-kcal">{% include "iconos/calorias.svg" %}<strong>{{ semana.consumidas }}</strong> de {{ semana.presupuesto }} kcal</span>{% endif %}
+    <span class="semana-pasos">
+      {% include "iconos/pasos.svg" %}
+      <strong>{{ pasos_semana }}</strong> / {{ meta_pasos_semana }}<span class="solo-lector"> pasos en la semana, frente a la meta semanal</span>
+    </span>
+  </div>
 
   {% if semana %}
-    <div class="medidor{% if semana.restan < 0 %} medidor-pasado{% endif %}"
-         style="--uso: {% widthratio semana.consumidas semana.presupuesto 100 %}%" role="img"
-         aria-label="{{ semana.consumidas }} de {{ semana.presupuesto }} kcal de la semana"></div>
-    <div class="trayecto-extremos"><span>Lunes</span><span>Domingo</span></div>
-
-    {% if semana.restan >= 0 %}
-      <p class="semana-dia">
-        {% if semana.dias_restantes == 1 %}Hoy cierras la semana con {{ semana.por_dia }} kcal disponibles.{% else %}Puedes comer unas {{ semana.por_dia }} kcal por día durante los {{ semana.dias_restantes }} días que quedan.{% endif %}
-      </p>
-      {% if semana.por_dia < calorias.minimo %}
-        <p class="semana-nota">Es menos de {{ calorias.minimo }} kcal por día, el mínimo seguro. No bajes de ahí para compensar.</p>
+    <p class="semana-frase">
+      {% if semana.restan < 0 %}
+        Ya pasaste el presupuesto de la semana. El lunes empieza uno nuevo.
+      {% elif semana.por_dia is None %}
+        Hoy cierras la semana con <strong>{{ semana.restan }} kcal</strong> disponibles.
+      {% elif semana.por_dia <= 0 %}
+        Las <strong>{{ semana.restan }} kcal</strong> que quedan de la semana son las de hoy.
+      {% elif semana.dias_siguientes == 1 %}
+        Unas <strong>{{ semana.por_dia }} kcal</strong> el domingo.
+      {% else %}
+        Unas <strong>{{ semana.por_dia }} kcal por día</strong> de {{ semana.primer_dia_siguiente|date:"l"|lower }} a domingo.
       {% endif %}
-    {% else %}
-      <p class="semana-dia">Ya pasaste el presupuesto de la semana. El lunes empieza uno nuevo.</p>
+    </p>
+    {% if semana.restan >= 0 and semana.por_dia and semana.por_dia > 0 and semana.por_dia < calorias.minimo %}
+      <p class="resumen-nota">Es menos de {{ calorias.minimo }} kcal por día, el mínimo seguro. No bajes de ahí para compensar.</p>
     {% endif %}
     {% if semana.dias_sin_comidas %}
-      <p class="semana-nota">
+      <p class="resumen-nota">
         {{ semana.dias_sin_comidas }} día{{ semana.dias_sin_comidas|pluralize }} sin comidas registradas no cuenta{{ semana.dias_sin_comidas|pluralize:"n" }} en el presupuesto.
       </p>
     {% endif %}
+  {% else %}
+    <p class="resumen-nota"><a href="{% url 'perfil' %}">Completa tu perfil</a> para ver el presupuesto de la semana.</p>
   {% endif %}
 </section>
 </div>

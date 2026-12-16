@@ -5,19 +5,50 @@
 <h1>Historial</h1>
 
 {% if pagina.object_list %}
-  <ul class="lista historial">
-    {% for fila in pagina %}
-      <li>
-        <a href="{% url 'dia' fila.fecha.isoformat %}">
-          <span class="fecha">{{ fila.fecha|date:"l j \d\e F"|lower|capfirst }}</span>
-          <span class="datos">
-            {% for valor, unidad in fila.datos %}{{ valor }} {{ unidad }}{% if not forloop.last %}, {% endif %}{% empty %}{% if fila.peso is None %}Solo medidas{% endif %}{% endfor %}
-          </span>
-          <span class="peso">{% if fila.peso is not None %}{{ fila.peso|kg }} kg{% endif %}</span>
-        </a>
-      </li>
+  <div class="historial-semanas">
+    {% for semana in pagina %}
+      <section class="semana-historial" aria-labelledby="semana-{{ semana.lunes.isoformat }}">
+        <div class="seccion-titulo semana-historial-titulo">
+          <h2 id="semana-{{ semana.lunes.isoformat }}">{{ semana.titulo }}</h2>
+          {% if semana.promedio_kcal is not None or semana.promedio_pasos is not None %}
+            <span>prom. {% if semana.promedio_kcal is not None %}{{ semana.promedio_kcal }} kcal{% endif %}{% if semana.promedio_kcal is not None and semana.promedio_pasos is not None %} · {% endif %}{% if semana.promedio_pasos is not None %}{{ semana.promedio_pasos }} pasos{% endif %}</span>
+          {% endif %}
+        </div>
+        <ul class="historial">
+          {% for dia in semana.dias %}
+            <li>
+              <a class="historial-dia" href="{% url 'dia' dia.fecha.isoformat %}">
+                <span class="historial-fecha"><small>{{ dia.fecha|date:"D"|lower }}</small>{{ dia.fecha|date:"j" }}<span class="solo-lector"> de {{ dia.fecha|date:"F"|lower }}</span></span>
+                <span class="historial-cuerpo">
+                  <span class="historial-linea">
+                    {% if dia.kcal is not None %}
+                      <span class="historial-kcal"><strong>{{ dia.kcal }}</strong>{% if dia.objetivo is not None %} / {{ dia.objetivo }}<span class="solo-lector"> kcal</span>{% else %} kcal{% endif %}{% if dia.exceso %} <span class="historial-exceso">+{{ dia.exceso }}</span>{% endif %}</span>
+                    {% else %}
+                      <span class="historial-sin">{% if dia.pasos is None and dia.activas is None and dia.peso is None %}Solo medidas{% else %}Sin comidas{% endif %}</span>
+                    {% endif %}
+                    {% if dia.peso is not None %}
+                      <span class="historial-peso">{{ dia.peso|kg }} kg{% if dia.cambio_peso %} <span class="{% if dia.cambio_peso < 0 %}cambio-baja{% else %}cambio-sube{% endif %}"><span aria-hidden="true">{% if dia.cambio_peso < 0 %}↓{% else %}↑{% endif %}</span><span class="solo-lector">{% if dia.cambio_peso < 0 %}bajó {% else %}subió {% endif %}</span>{{ dia.cambio_peso|kg_abs }}</span>{% endif %}</span>
+                    {% endif %}
+                  </span>
+                  {% if dia.objetivo is not None %}
+                    <span class="avance avance-fino{% if dia.exceso %} avance-pasado{% endif %}" style="--uso: {% widthratio dia.kcal dia.objetivo 100 %}%"></span>
+                  {% endif %}
+                  {% if dia.pasos is not None or dia.activas is not None or dia.proteina is not None %}
+                    <span class="historial-datos">
+                      {% if dia.pasos is not None %}<span>{% include "iconos/pasos.svg" %}{{ dia.pasos }}<span class="solo-lector"> pasos</span></span>{% endif %}
+                      {% if dia.activas is not None %}<span>{% include "iconos/llama.svg" %}{{ dia.activas }}<span class="solo-lector"> kcal activas</span></span>{% endif %}
+                      {% if dia.proteina is not None %}<span class="historial-proteina{% if dia.proteina_cumplida %} cumplida{% endif %}">{% include "iconos/proteina.svg" %}{{ dia.proteina|gramos }} g<span class="solo-lector"> de proteína</span></span>{% endif %}
+                    </span>
+                  {% endif %}
+                </span>
+                <svg class="historial-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
     {% endfor %}
-  </ul>
+  </div>
 
   {% if pagina.has_other_pages %}
     <nav class="paginas" aria-label="Páginas">
