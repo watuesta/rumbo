@@ -18,8 +18,8 @@ class PromedioMovilTests(SimpleTestCase):
         self.assertEqual(calculos.promedio_movil(pesajes, [date(2026, 11, 10)]), [None])
 
 
-class PromedioPasosSemanaTests(SimpleTestCase):
-    def test_cuenta_de_lunes_a_hoy_e_ignora_dias_sin_pasos(self):
+class PasosSemanaTests(SimpleTestCase):
+    def test_suma_de_lunes_a_hoy_e_ignora_dias_sin_pasos(self):
         hoy = date(2026, 11, 12)  # jueves
         pasos = {
             date(2026, 11, 8): 20_000,  # domingo anterior: fuera
@@ -27,10 +27,10 @@ class PromedioPasosSemanaTests(SimpleTestCase):
             date(2026, 11, 10): None,
             date(2026, 11, 11): 9_000,
         }
-        self.assertEqual(calculos.promedio_pasos_semana(pasos, hoy), 7_500)
+        self.assertEqual(calculos.pasos_semana(pasos, hoy), 15_000)
 
-    def test_sin_pasos_devuelve_none(self):
-        self.assertIsNone(calculos.promedio_pasos_semana({}, date(2026, 11, 12)))
+    def test_sin_pasos_es_cero(self):
+        self.assertEqual(calculos.pasos_semana({}, date(2026, 11, 12)), 0)
 
 
 class ProgresoTests(SimpleTestCase):

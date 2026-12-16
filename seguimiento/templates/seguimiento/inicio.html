@@ -63,7 +63,7 @@
     {% if semana %}<span><strong>{{ semana.consumidas }}</strong> de {{ semana.presupuesto }} kcal</span>{% endif %}
     <span class="semana-pasos">
       {% include "iconos/pasos.svg" %}
-      <strong>{% if promedio_pasos is not None %}{{ promedio_pasos }}{% else %}–{% endif %}</strong> / {{ perfil.meta_pasos }}<span class="solo-lector"> pasos al día en promedio, frente a la meta</span>
+      <strong>{{ pasos_semana }}</strong> / {{ meta_pasos_semana }}<span class="solo-lector"> pasos en la semana, frente a la meta semanal</span>
     </span>
   </div>
 

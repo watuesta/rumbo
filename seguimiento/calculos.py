@@ -78,11 +78,10 @@ def semanas_del_historial(dias):
     return semanas
 
 
-def promedio_pasos_semana(pasos_por_fecha, hoy):
-    """Promedio de pasos de lunes a hoy, contando solo los días con pasos."""
+def pasos_semana(pasos_por_fecha, hoy):
+    """Pasos acumulados de lunes a hoy (0 si no hay); se comparan con la meta semanal."""
     lunes = lunes_de(hoy)
-    valores = [p for f, p in pasos_por_fecha.items() if lunes <= f <= hoy and p is not None]
-    return round(sum(valores) / len(valores)) if valores else None
+    return sum(p for f, p in pasos_por_fecha.items() if lunes <= f <= hoy and p)
 
 
 def edad(fecha_nacimiento, hoy):

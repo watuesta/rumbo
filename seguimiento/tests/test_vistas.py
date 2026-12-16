@@ -728,6 +728,20 @@ class CaloriasSemanaVistasTests(TestCase):
         elif semana["dias_siguientes"] == 0:
             self.assertContains(respuesta, "Hoy cierras la semana con")
 
+    def test_pasos_acumulados_frente_a_la_meta_semanal_del_perfil(self):
+        perfil = self.usuario.perfil
+        perfil.meta_pasos = 6000
+        perfil.save()
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, pasos=4000)
+        if self.hoy > self.lunes:
+            RegistroDiario.objects.create(usuario=self.usuario, fecha=self.lunes, pasos=2500)
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.lunes - timedelta(days=1), pasos=9000)
+        respuesta = self.client.get(reverse("inicio"))
+        esperado = 4000 + (2500 if self.hoy > self.lunes else 0)
+        self.assertEqual(respuesta.context["pasos_semana"], esperado)
+        self.assertEqual(respuesta.context["meta_pasos_semana"], 42000)
+        self.assertContains(respuesta, f"<strong>{esperado:,}</strong> / 42.000".replace(",", "."))
+
     def test_sin_datos_del_perfil_no_hay_presupuesto_semanal(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertIsNone(respuesta.context["semana"])

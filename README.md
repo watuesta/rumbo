@@ -19,7 +19,8 @@ has avanzado hacia tu meta.
   y las activas, y la proteína frente al mínimo y al ideal). **Esta semana**:
   una barra por día de lunes a domingo con sus calorías frente al objetivo de
   ese día (naranja si te pasaste), lo consumido frente al presupuesto semanal y
-  tu promedio de pasos frente a la meta diaria.
+  los pasos acumulados de la semana frente a tu meta semanal (la meta diaria
+  del perfil por siete).
 - **Esta semana.** El presupuesto semanal de calorías suma el objetivo de hoy,
   de los días que faltan y de los días pasados en los que anotaste comidas: un
   día sin anotar no cuenta como margen, y la app lo avisa. La tarjeta dice
