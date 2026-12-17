@@ -126,16 +126,37 @@ Rumbo guarda solo su huella (SHA-256) y no lo vuelve a mostrar. **Crear token
 nuevo** reemplaza al anterior y **Desconectar Apple Salud** lo revoca. Cada
 persona tiene su propio token: el atajo es el mismo para las dos cuentas.
 
-### 2. El atajo «Sync Rumbo»
+### 2. Instalar el atajo
+
+1. Desde el iPhone, abre el atajo compartido y pulsa **Agregar atajo**:
+   https://www.icloud.com/shortcuts/941d1da9157747a9a1e5ff349fed2b55
+2. Ábrelo para editarlo y, en el bloque **Guardar TUTOKEN como
+   rumbo_token**, cambia `TUTOKEN` por el token que creaste en tu perfil.
+3. En el bloque **Obtener contenido de URL**, cambia
+   `https://rumbo.ejemplo.com/api/salud/` por la **Dirección para el atajo**
+   que muestra tu perfil.
+4. Haz que corra solo cada vez que abras WhatsApp. Si el atajo trae la
+   automatización **Al abrir WhatsApp** desactivada, actívala. Si no aparece,
+   créala: **Atajos > Automatización > App**, elige WhatsApp, *Se abre*,
+   *Ejecutar inmediatamente* y este atajo. Se eligió WhatsApp porque casi todo
+   el mundo lo abre muchas veces al día; una hora fija falla a veces si el
+   iPhone está bloqueado.
+
+El enlace no lleva ningún token ni la dirección real de Rumbo. Si compartes
+tu propia copia del atajo, quita antes tu token: con él, el atajo escribe en
+tus días.
+
+### 3. Qué hace el atajo
+
+Por si quieres revisarlo o armarlo desde cero:
 
 1. **Buscar muestras de Salud**: tipo *Pasos*, fecha de inicio *es hoy*,
-   unidad *conteo* y **Agrupar por: Día** (ver abajo por qué).
-2. **Calcular estadísticas**: *Suma* de las muestras. Llama a la variable `pasos`.
+   unidad *conteo* y **Agrupar por: Día**.
+2. **Calcular estadísticas**: *Suma* de las muestras.
 3. **Buscar muestras de Salud**: tipo *Energía de actividad*, fecha de inicio
    *es hoy* y unidad **kcal**.
-4. **Calcular estadísticas**: *Suma*. Llama a la variable `kcal`.
+4. **Calcular estadísticas**: *Suma*.
 5. **Formatear fecha**: fecha actual, formato personalizado `yyyy-MM-dd`.
-   Llama a la variable `fecha`.
 6. **Obtener contenido de URL**:
    - URL: la **Dirección para el atajo** que muestra el perfil
      (`https://rumbo.ejemplo.com/api/salud/`).
@@ -151,29 +172,19 @@ se toca. La respuesta es un JSON con lo que quedó guardado y, en `respetados`,
 los campos que no cambió por estar corregidos a mano; si algo falla, trae
 `error` con el motivo.
 
-**Pasos de más.** El iPhone y el Apple Watch guardan cada uno sus pasos; la
-app Salud quita lo que se solapa, pero sumar todas las muestras en el atajo
-no, y los pasos salen de más (en una prueba, 14.320 frente a 10.041). Para
-revisarlo, pon un **Mostrar resultado** después de cada **Calcular
-estadísticas** y compara con Salud:
+**Las calorías activas llegan exactas; los pasos, aproximados.** El iPhone y
+el Apple Watch guardan cada uno sus pasos y la app Salud quita lo que se
+solapa. El atajo no puede hacer exactamente lo mismo: sin agrupar salen de
+más, filtrando solo el reloj se pierden los pasos dados sin él, y agrupando
+por día (la opción del atajo) quedan cerca pero no siempre iguales. Si un día
+quieres la cifra exacta, corrígela a mano y la sincronización ya no la toca.
 
-1. Primero prueba **Agrupar por: Día** en la búsqueda de pasos.
-2. Si sigue de más, agrega el filtro **Fuente es** tu Apple Watch. Los pasos
-   que des sin el reloj no se cuentan.
+El atajo siempre manda el día de hoy: lo que camines después de la última vez
+que abras WhatsApp antes de medianoche no llega a ese día. Si te importa,
+abre WhatsApp antes de dormir o corrige la cifra a mano.
 
-Las calorías activas casi siempre vienen solo del reloj y no tienen este
-problema.
-
-### 3. Que corra solo
-
-- **Atajos > Automatización > App**: elige una app que abras seguido, *Se
-  abre*, *Ejecutar inmediatamente* y el atajo «Sync Rumbo». Una hora fija
-  falla a veces si el iPhone está bloqueado.
-- La última sincronización del día puede quedarse corta (por ejemplo, a las
-  9 p. m.). Duplica el atajo como «Sync Rumbo ayer»: que las búsquedas cubran
-  solo el día de ayer (fecha de inicio *está entre* el comienzo de ayer y el de
-  hoy), que la fecha sea la de ayer (**Ajustar fecha**: restar 1 día antes de
-  formatearla) y ponle una automatización en la mañana.
+La sincronización es opcional: sin token, pasos y calorías activas se
+escriben a mano en el día, como siempre.
 
 Las calorías activas que llegan de Salud se suman al objetivo del día igual
 que las que escribes a mano.
