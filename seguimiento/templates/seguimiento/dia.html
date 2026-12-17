@@ -32,7 +32,7 @@
   <input type="hidden" name="calorias_activas_mostrado" value="{{ mostradas.calorias_activas|default_if_none:''|unlocalize }}">
   {% for e in form.non_field_errors %}<p class="form-error">{{ e }}</p>{% endfor %}
   <div class="datos-dia">
-    {% include "dato_tarjeta.html" with campo=form.calorias_activas icono="iconos/llama.svg" clase="dato-activas" unidad="kcal" origen=registro.origen_activas %}
+    {% include "dato_tarjeta.html" with campo=form.calorias_activas icono="iconos/llama.svg" clase="dato-activas" unidad="kcal" corta="Activas" origen=registro.origen_activas %}
     {% include "dato_tarjeta.html" with campo=form.pasos icono="iconos/pasos.svg" clase="dato-pasos" origen=registro.origen_pasos %}
   </div>
   <details class="medidas"{% if form.medidas_abiertas %} open{% endif %}>

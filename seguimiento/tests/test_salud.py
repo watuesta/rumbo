@@ -325,6 +325,37 @@ class OrigenEnElDiaTests(TestCase):
         self.assertEqual(registro.calorias_activas, 350)
 
 
+    def test_activas_lleva_etiqueta_corta_y_nombre_completo_para_el_lector(self):
+        respuesta = self.client.get(self.url)
+        self.assertContains(respuesta, '<span aria-hidden="true">Activas</span>', html=True)
+        self.assertContains(respuesta, '<span class="solo-lector">Calorías activas</span>', html=True)
+
+    def test_dejar_todo_vacio_borra_el_registro_y_salud_lo_vuelve_a_llenar(self):
+        Comida.objects.create(usuario=self.ana, fecha=self.hoy, tipo=1, calorias=400)
+        respuesta = self.guardar(pasos="", calorias_activas="")
+        self.assertRedirects(respuesta, self.url)
+        self.assertFalse(RegistroDiario.objects.exists())
+        self.assertEqual(Comida.objects.count(), 1)
+
+        token, hash_ = salud.generar_token()
+        Perfil.objects.filter(usuario=self.ana).update(token_salud_hash=hash_)
+        self.client.post(
+            reverse("api_salud"), json.dumps({"fecha": self.hoy.isoformat(), "pasos": 5000}),
+            content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
+        registro = self.registro()
+        self.assertEqual((registro.pasos, registro.origen_pasos), (5000, "salud"))
+
+    def test_vacio_desde_pestana_vieja_no_borra_lo_sincronizado(self):
+        # La página se abrió sin datos y luego llegó la sincronización.
+        respuesta = self.client.post(
+            self.url, {"pasos": "", "calorias_activas": "", "pasos_mostrado": "", "calorias_activas_mostrado": ""}
+        )
+        self.assertRedirects(respuesta, self.url)
+        registro = self.registro()
+        self.assertEqual((registro.pasos, registro.calorias_activas), (8000, 300))
+
+
 class MigracionSyncSaludTests(TransactionTestCase):
     """0007 marca como a mano lo anotado antes, para que la sincronización no lo pise."""
 

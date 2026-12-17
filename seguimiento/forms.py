@@ -152,9 +152,15 @@ class RegistroDiarioForm(forms.ModelForm):
         hay_peso = self["peso"].value() not in (None, "")
         return bool(hay_peso or self["peso"].errors or self.medidas_anotadas or self.medidas_con_error)
 
+    @classmethod
+    def vacio(cls, datos):
+        return all(datos.get(c) is None for c in cls.Meta.fields)
+
     def clean(self):
         datos = super().clean()
-        if not self.errors and all(datos.get(c) is None for c in self.Meta.fields):
+        # Un día que ya tiene datos sí se puede enviar vacío: es borrarlos (y que
+        # Apple Salud vuelva a llenar pasos y activas).
+        if not self.errors and self.instance.pk is None and self.vacio(datos):
             raise forms.ValidationError("Escribe al menos un dato para guardar el día.")
         return datos
 

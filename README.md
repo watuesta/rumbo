@@ -114,7 +114,9 @@ Un atajo del iPhone suma los pasos y las calorías activas del día en Salud y
 se los manda a Rumbo, que crea o actualiza ese día. Reemplaza los valores, no
 los suma, así que el atajo puede correr muchas veces sin duplicar nada. Lo que
 hayas corregido a mano en un día no se sobrescribe; para que Salud vuelva a
-llenarlo, borra el número y guarda el día. Los pasos y calorías activas anotados antes de
+llenarlo, borra el número y guarda el día. Si dejas vacíos todos los datos del
+día, se borran (las comidas no) y la siguiente sincronización los vuelve a
+llenar. Los pasos y calorías activas anotados antes de
 esta función quedaron marcados como escritos a mano.
 
 ### 1. Crear el token
@@ -126,9 +128,11 @@ persona tiene su propio token: el atajo es el mismo para las dos cuentas.
 
 ### 2. El atajo «Sync Rumbo»
 
-1. **Buscar muestras de Salud**: tipo *Pasos*, fecha de inicio *es hoy*.
+1. **Buscar muestras de Salud**: tipo *Pasos*, fecha de inicio *es hoy*,
+   unidad *conteo* y **Agrupar por: Día** (ver abajo por qué).
 2. **Calcular estadísticas**: *Suma* de las muestras. Llama a la variable `pasos`.
-3. **Buscar muestras de Salud**: tipo *Energía activa*, fecha de inicio *es hoy*.
+3. **Buscar muestras de Salud**: tipo *Energía de actividad*, fecha de inicio
+   *es hoy* y unidad **kcal**.
 4. **Calcular estadísticas**: *Suma*. Llama a la variable `kcal`.
 5. **Formatear fecha**: fecha actual, formato personalizado `yyyy-MM-dd`.
    Llama a la variable `fecha`.
@@ -147,9 +151,18 @@ se toca. La respuesta es un JSON con lo que quedó guardado y, en `respetados`,
 los campos que no cambió por estar corregidos a mano; si algo falla, trae
 `error` con el motivo.
 
-Los primeros días compara los pasos con los de la app Salud: si el iPhone y el
-reloj cuentan los mismos pasos, sumar todas las muestras puede duplicarlos. En
-ese caso filtra la búsqueda por una sola fuente (el reloj) o agrúpala por día.
+**Pasos de más.** El iPhone y el Apple Watch guardan cada uno sus pasos; la
+app Salud quita lo que se solapa, pero sumar todas las muestras en el atajo
+no, y los pasos salen de más (en una prueba, 14.320 frente a 10.041). Para
+revisarlo, pon un **Mostrar resultado** después de cada **Calcular
+estadísticas** y compara con Salud:
+
+1. Primero prueba **Agrupar por: Día** en la búsqueda de pasos.
+2. Si sigue de más, agrega el filtro **Fuente es** tu Apple Watch. Los pasos
+   que des sin el reloj no se cuentan.
+
+Las calorías activas casi siempre vienen solo del reloj y no tienen este
+problema.
 
 ### 3. Que corra solo
 
