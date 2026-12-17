@@ -5,12 +5,12 @@ from .models import Comida, Perfil, RegistroDiario
 
 @admin.register(Perfil)
 class PerfilAdmin(admin.ModelAdmin):
-    list_display = ["usuario", "peso_inicial", "peso_meta", "fecha_inicio", "meta_pasos"]
+    list_display = ["usuario", "peso_inicial", "peso_meta", "fecha_inicio", "meta_pasos", "ultima_sincronizacion"]
 
 
 @admin.register(RegistroDiario)
 class RegistroDiarioAdmin(admin.ModelAdmin):
-    list_display = ["usuario", "fecha", "peso", "pasos", "cintura", "cadera"]
+    list_display = ["usuario", "fecha", "peso", "pasos", "origen_pasos", "calorias_activas", "origen_activas"]
     list_filter = ["usuario"]
     date_hierarchy = "fecha"
 

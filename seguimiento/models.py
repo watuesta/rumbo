@@ -39,16 +39,29 @@ class Perfil(models.Model):
     altura_cm = models.PositiveSmallIntegerField(
         "altura (cm)", null=True, blank=True, validators=[MinValueValidator(100), MaxValueValidator(250)]
     )
+    # Sincronización con Apple Salud: solo se guarda el SHA-256 del token.
+    token_salud_hash = models.CharField(max_length=64, blank=True, editable=False)
+    token_salud_creado = models.DateTimeField("token de Salud creado", null=True, blank=True, editable=False)
+    ultima_sincronizacion = models.DateTimeField("última sincronización", null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "perfil"
         verbose_name_plural = "perfiles"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["token_salud_hash"], condition=~models.Q(token_salud_hash=""), name="token_salud_unico"
+            ),
+        ]
 
     def __str__(self):
         return f"Perfil de {self.usuario}"
 
 
 class RegistroDiario(models.Model):
+    class Origen(models.TextChoices):
+        MANUAL = "manual", "A mano"
+        SALUD = "salud", "Apple Salud"
+
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="registros")
     fecha = models.DateField()
     peso = peso_field(verbose_name="peso (kg)", null=True, blank=True)
@@ -56,6 +69,9 @@ class RegistroDiario(models.Model):
     calorias_activas = models.PositiveIntegerField(
         "calorías activas", null=True, blank=True, validators=[MaxValueValidator(5_000)]
     )
+    # De dónde salió cada cifra: lo corregido a mano no lo pisa la sincronización.
+    origen_pasos = models.CharField(max_length=6, choices=Origen.choices, blank=True)
+    origen_activas = models.CharField(max_length=6, choices=Origen.choices, blank=True)
     cintura = medida_field("cintura (cm)")
     cadera = medida_field("cadera (cm)")
     # Cada medida con un mínimo realista, para atajar errores como 10,5 por 105.
