@@ -48,6 +48,9 @@
       {% endif %}
     </p>
     <div class="avance" role="img" aria-label="{{ pasos_hoy }} de {{ perfil.meta_pasos }} pasos de la meta del día"></div>
+    {% if perfil.token_salud_hash and perfil.ultima_sincronizacion %}
+      <p class="resumen-nota">Apple Salud sincronizado {{ perfil.ultima_sincronizacion|hace }}</p>
+    {% endif %}
   </div>
 </section>
 

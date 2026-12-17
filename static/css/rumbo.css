@@ -945,6 +945,21 @@ h2 {
 .dato-tarjeta input {
   background: var(--fondo);
 }
+/* De dónde salió la cifra: de Apple Salud, o corregida a mano (Salud ya no la pisa). */
+.dato-origen {
+  margin-left: auto;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--tenue);
+  white-space: nowrap;
+}
+.dato-origen-salud {
+  border-color: transparent;
+  background: var(--exito-fondo);
+  color: var(--acento-texto);
+}
 
 /* ---------- Día: medidas y peso ---------- */
 
@@ -1519,4 +1534,48 @@ h2 {
   .historial-semanas {
     max-width: 46rem;
   }
+}
+
+/* ---------- Perfil: Apple Salud ---------- */
+
+.salud .cifras dd.salud-dato {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-stretch: 100%;
+}
+.copiable {
+  display: flex;
+  gap: 0.5rem;
+}
+.campo .copiable input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+.boton-copiar {
+  appearance: none;
+  flex: none;
+  padding: 0 1rem;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* El token es un código para copiar: monoespaciada para distinguir l, I y 1. */
+.campo .copiable .token-valor {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.875rem;
+}
+.token-nuevo {
+  padding: 0.9rem;
+  border-radius: 1rem;
+  background: var(--exito-fondo);
+}
+.token-nuevo > p {
+  margin: 0 0 0.75rem;
 }

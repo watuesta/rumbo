@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load formato static %}
+{% load formato l10n static %}
 {% block titulo %}{{ fecha|date:"j \d\e F"|lower }} · Rumbo{% endblock %}
 {% block boton_flotante %}{% endblock %}
 {% block contenido %}
@@ -27,10 +27,13 @@
 <div class="tablero tablero-dia">
 <form method="post" action="{% url 'dia' fecha.isoformat %}" class="form seccion" novalidate>
   {% csrf_token %}
+  {# Lo que mostraba la página: si llega igual, no se tocó y no pisa una sincronización posterior. #}
+  <input type="hidden" name="pasos_mostrado" value="{{ mostradas.pasos|default_if_none:''|unlocalize }}">
+  <input type="hidden" name="calorias_activas_mostrado" value="{{ mostradas.calorias_activas|default_if_none:''|unlocalize }}">
   {% for e in form.non_field_errors %}<p class="form-error">{{ e }}</p>{% endfor %}
   <div class="datos-dia">
-    {% include "dato_tarjeta.html" with campo=form.calorias_activas icono="iconos/llama.svg" clase="dato-activas" unidad="kcal" %}
-    {% include "dato_tarjeta.html" with campo=form.pasos icono="iconos/pasos.svg" clase="dato-pasos" %}
+    {% include "dato_tarjeta.html" with campo=form.calorias_activas icono="iconos/llama.svg" clase="dato-activas" unidad="kcal" origen=registro.origen_activas %}
+    {% include "dato_tarjeta.html" with campo=form.pasos icono="iconos/pasos.svg" clase="dato-pasos" origen=registro.origen_pasos %}
   </div>
   <details class="medidas"{% if form.medidas_abiertas %} open{% endif %}>
     <summary>

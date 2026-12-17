@@ -1,5 +1,9 @@
 from django import template
 from django.template.defaultfilters import floatformat
+from django.utils import timezone
+from django.utils.formats import date_format
+
+from seguimiento import calculos
 
 register = template.Library()
 
@@ -24,3 +28,16 @@ def absoluto(valor):
 def gramos(valor):
     """Gramos sin decimal si es entero y con uno si no: 85 o 85,5."""
     return "" if valor is None else floatformat(valor, -1)
+
+
+@register.filter
+def hace(momento):
+    """Tiempo desde un datetime, en corto: "hace 2 h", "ayer a las 21:04"."""
+    if momento is None:
+        return ""
+    local, ahora = timezone.localtime(momento), timezone.localtime()
+    texto = calculos.hace_cuanto(local, ahora)
+    if texto is None:
+        formato = r"j \d\e F" if local.year == ahora.year else r"j \d\e F \d\e Y"
+        texto = f"el {date_format(local, formato).lower()}"
+    return texto

@@ -1,3 +1,4 @@
+import json
 from datetime import date, timedelta
 from functools import wraps
 
@@ -6,16 +7,18 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import PasswordChangeView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Min, Sum
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.defaultfilters import floatformat
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from . import calculos, reportes
+from . import calculos, reportes, salud
 from .forms import MEDIDAS, ComidaForm, PerfilForm, RegistroDiarioForm, ReporteForm, UsuarioForm
 from .models import Comida, Perfil, RegistroDiario
 
@@ -139,19 +142,57 @@ def dia(request, fecha):
     fecha = fecha_valida(fecha)
     registro = RegistroDiario.objects.filter(usuario=request.user, fecha=fecha).first()
 
+    mostradas = None
     if request.method == "POST":
+        # Antes de validar: el formulario copia lo enviado al registro al validarlo.
+        guardado = cifras_de_salud(registro)
+        mostradas = cifras_mostradas(request.POST, guardado)
         form = RegistroDiarioForm(request.POST, instance=registro)
         if form.is_valid():
+            datos = {**form.cleaned_data, **cifras_tras_editar(guardado, mostradas, form.cleaned_data)}
             # update_or_create evita un registro duplicado si se envía dos veces seguidas.
-            RegistroDiario.objects.update_or_create(
-                usuario=request.user, fecha=fecha, defaults=form.cleaned_data
-            )
+            RegistroDiario.objects.update_or_create(usuario=request.user, fecha=fecha, defaults=datos)
             messages.success(request, "Día guardado.")
             return redirect("dia", fecha=fecha.isoformat())
     else:
         form = RegistroDiarioForm(instance=registro)
 
-    return render_dia(request, fecha, registro, form, comida_form_nueva(fecha))
+    return render_dia(request, fecha, registro, form, comida_form_nueva(fecha), mostradas)
+
+
+def cifras_de_salud(registro):
+    """Pasos y activas guardados con su origen: {campo: (valor, origen)}."""
+    return {
+        campo: (getattr(registro, campo), getattr(registro, campo_origen)) if registro else (None, "")
+        for campo, campo_origen, _ in salud.CAMPOS.values()
+    }
+
+
+def cifras_mostradas(post, guardado):
+    """Pasos y activas que mostraba la página al abrirse (campos ocultos *_mostrado).
+
+    Sin el campo, o si no es un entero, se usa lo guardado ahora.
+    """
+    mostradas = {}
+    for campo in guardado:
+        texto = post.get(f"{campo}_mostrado")
+        if texto is None:
+            mostradas[campo] = guardado[campo][0]
+        elif texto == "":
+            mostradas[campo] = None
+        else:
+            mostradas[campo] = int(texto) if texto.isdigit() else guardado[campo][0]
+    return mostradas
+
+
+def cifras_tras_editar(guardado, mostradas, datos):
+    """Valor y origen de pasos y activas tras el formulario del día (ver salud.cifra_tras_editar)."""
+    resultado = {}
+    for campo, campo_origen, _ in salud.CAMPOS.values():
+        valor, origen = salud.cifra_tras_editar(*guardado[campo], mostradas[campo], datos[campo])
+        resultado[campo] = valor
+        resultado[campo_origen] = origen
+    return resultado
 
 
 @require_POST
@@ -192,8 +233,11 @@ def resumen_del_dia(perfil, peso, comidas, activas):
     }
 
 
-def render_dia(request, fecha, registro, form, comida_form):
+def render_dia(request, fecha, registro, form, comida_form, mostradas=None):
     comidas = Comida.objects.filter(usuario=request.user, fecha=fecha)
+    # Si el envío tuvo errores, se reenvían las cifras que mostraba la página al abrirse.
+    if mostradas is None:
+        mostradas = {campo: valor for campo, (valor, _) in cifras_de_salud(registro).items()}
     hoy = timezone.localdate()
     peso = peso_actual(request.user, request.perfil)
     activas = registro.calorias_activas if registro else None
@@ -209,6 +253,7 @@ def render_dia(request, fecha, registro, form, comida_form):
             "form": form,
             "comida_form": comida_form,
             "comidas": comidas,
+            "mostradas": mostradas,
             **resumen_del_dia(request.perfil, peso, comidas, activas),
         },
     )
@@ -478,19 +523,25 @@ def reporte(request):
 
 
 @login_required
-def perfil(request):
+def perfil(request, token_nuevo=None):
     actual = Perfil.objects.filter(usuario=request.user).first()
     # El resumen se arma antes de validar: los formularios copian lo enviado al
     # perfil y al usuario aunque no se guarde, y el resumen debe mostrar lo guardado.
-    contexto = {"nuevo": actual is None, "nombre": request.user.first_name or request.user.get_username()}
+    contexto = {
+        "nuevo": actual is None,
+        "nombre": request.user.first_name or request.user.get_username(),
+        "token_nuevo": token_nuevo,
+        "url_api_salud": request.build_absolute_uri(reverse("api_salud")),
+    }
     if actual is not None:
         contexto["peso_actual"] = peso_actual(request.user, actual)
         contexto["calorias"] = calorias_del_perfil(actual, contexto["peso_actual"])
         contexto["proteina"] = calculos.proteina_objetivo(contexto["peso_actual"])
         contexto["edad"] = edad_del_perfil(actual)
         contexto["faltan_datos"] = not (actual.sexo and actual.fecha_nacimiento and actual.altura_cm)
+        contexto["perfil"] = actual
 
-    if request.method == "POST":
+    if request.method == "POST" and token_nuevo is None:
         form = PerfilForm(request.POST, instance=actual)
         usuario_form = UsuarioForm(request.POST, instance=request.user)
         if all([form.is_valid(), usuario_form.is_valid()]):
@@ -507,6 +558,105 @@ def perfil(request):
 
     contexto.update(form=form, usuario_form=usuario_form)
     return render(request, "seguimiento/perfil.html", contexto)
+
+
+def render_perfil_con_token(request, token):
+    """El perfil con el token recién creado; es la única vez que se muestra."""
+    respuesta = perfil(request, token_nuevo=token)
+    # El token no debe quedar en la caché del navegador.
+    respuesta["Cache-Control"] = "no-store"
+    return respuesta
+
+
+@require_POST
+@perfil_requerido
+def generar_token_salud(request):
+    token, hash_ = salud.generar_token()
+    perfil_actual = request.perfil
+    perfil_actual.token_salud_hash = hash_
+    perfil_actual.token_salud_creado = timezone.now()
+    perfil_actual.ultima_sincronizacion = None
+    perfil_actual.save(update_fields=["token_salud_hash", "token_salud_creado", "ultima_sincronizacion"])
+    return render_perfil_con_token(request, token)
+
+
+@require_POST
+@perfil_requerido
+def revocar_token_salud(request):
+    perfil_actual = request.perfil
+    perfil_actual.token_salud_hash = ""
+    perfil_actual.token_salud_creado = None
+    perfil_actual.ultima_sincronizacion = None
+    perfil_actual.save(update_fields=["token_salud_hash", "token_salud_creado", "ultima_sincronizacion"])
+    messages.success(request, "Apple Salud desconectado. El atajo ya no puede escribir en Rumbo.")
+    return redirect(f"{reverse('perfil')}#salud")
+
+
+def error_api(mensaje, estado=400):
+    return JsonResponse({"error": mensaje}, status=estado)
+
+
+@csrf_exempt
+@require_POST
+def api_salud(request):
+    """Recibe los pasos y las calorías activas del día desde un atajo de iOS.
+
+    Crea o actualiza el día del dueño del token. Reemplaza los valores (el atajo
+    manda el total del día cada vez) y respeta lo que se haya corregido a mano.
+    """
+    token = salud.token_del_header(request.headers.get("Authorization"))
+    perfil_actual = (
+        Perfil.objects.select_related("usuario").filter(token_salud_hash=salud.hash_token(token)).first()
+        if token
+        else None
+    )
+    if perfil_actual is None or not perfil_actual.usuario.is_active:
+        return error_api("Token inválido o revocado. Genera uno nuevo en tu perfil de Rumbo.", 401)
+
+    try:
+        cuerpo = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return error_api("El cuerpo debe ser JSON.")
+    if not isinstance(cuerpo, dict):
+        return error_api("El cuerpo debe ser un objeto JSON.")
+
+    try:
+        fecha = date.fromisoformat(str(cuerpo.get("fecha", "")).strip())
+    except ValueError:
+        return error_api("Falta la fecha o no tiene la forma yyyy-MM-dd.")
+    if fecha > timezone.localdate():
+        return error_api("La fecha no puede ser futura.")
+    if fecha < PRIMERA_FECHA:
+        return error_api("La fecha es demasiado antigua.")
+
+    valores = {}
+    for clave, (_, _, maximo) in salud.CAMPOS.items():
+        valor = cuerpo.get(clave)
+        # Sin muestras en Salud el atajo puede mandar el campo vacío: no se toca.
+        if valor is None or valor == "":
+            continue
+        try:
+            valores[clave] = salud.entero_no_negativo(valor, maximo)
+        except ValueError as error:
+            return error_api(f"{clave}: {error}.")
+    if not valores:
+        return error_api("Manda al menos pasos o kcal_activas.")
+
+    with transaction.atomic():
+        registro, _ = RegistroDiario.objects.select_for_update().get_or_create(
+            usuario=perfil_actual.usuario, fecha=fecha
+        )
+        respetados = salud.aplicar_sync(registro, valores)
+        registro.save()
+        perfil_actual.ultima_sincronizacion = timezone.now()
+        perfil_actual.save(update_fields=["ultima_sincronizacion"])
+
+    return JsonResponse({
+        "fecha": fecha.isoformat(),
+        "pasos": registro.pasos,
+        "kcal_activas": registro.calorias_activas,
+        "respetados": respetados,
+    })
 
 
 class CambiarContrasena(SuccessMessageMixin, PasswordChangeView):

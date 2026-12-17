@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load formato %}
+{% load formato static %}
 {% block titulo %}Perfil · Rumbo{% endblock %}
 {% block contenido %}
 <div>
@@ -90,6 +90,8 @@
 </form>
 
 {% if not nuevo %}
+  {% include "seguimiento/perfil_salud.html" %}
+
   <a class="boton boton-secundario" href="{% url 'cambiar_contrasena' %}">Cambiar contraseña</a>
 {% endif %}
 
@@ -104,3 +106,4 @@
 </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/copiar.js' %}"></script>{% endblock %}

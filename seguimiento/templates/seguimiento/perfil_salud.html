@@ -1,0 +1,58 @@
+{% load formato %}
+<section class="seccion salud" id="salud" aria-labelledby="titulo-salud">
+  <h2 id="titulo-salud">Apple Salud</h2>
+
+  {% if token_nuevo %}
+    <div class="token-nuevo" role="status">
+      <p><strong>Copia este token ahora.</strong> Rumbo no lo vuelve a mostrar; si lo pierdes, crea otro.</p>
+      <div class="campo">
+        <label for="token-salud">Token del atajo</label>
+        <div class="copiable">
+          <input id="token-salud" class="token-valor" type="text" value="{{ token_nuevo }}" readonly
+                 autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" class="boton-copiar" data-copiar="token-salud">Copiar</button>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if perfil.token_salud_hash %}
+    <dl class="cifras">
+      <div>
+        <dt>Conectado</dt>
+        <dd class="salud-dato">{{ perfil.token_salud_creado|hace }}</dd>
+      </div>
+      <div>
+        <dt>Última sincronización</dt>
+        <dd class="salud-dato">{% if perfil.ultima_sincronizacion %}{{ perfil.ultima_sincronizacion|hace }}{% else %}Todavía no{% endif %}</dd>
+      </div>
+    </dl>
+  {% else %}
+    <p class="ruta-nota">
+      Con un atajo del iPhone, tus pasos y calorías activas llegan solos a Rumbo. Crea un token y pégalo
+      en el atajo; lo que corrijas a mano en un día no se sobrescribe.
+    </p>
+  {% endif %}
+
+  {% if perfil.token_salud_hash %}
+    <div class="campo">
+      <label for="url-salud">Dirección para el atajo</label>
+      <div class="copiable">
+        <input id="url-salud" type="text" value="{{ url_api_salud }}" readonly autocomplete="off" spellcheck="false">
+        <button type="button" class="boton-copiar" data-copiar="url-salud">Copiar</button>
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="post" action="{% url 'generar_token_salud' %}">
+    {% csrf_token %}
+    <button type="submit" class="boton boton-secundario">{% if perfil.token_salud_hash %}Crear token nuevo{% else %}Crear token{% endif %}</button>
+  </form>
+  {% if perfil.token_salud_hash %}
+    <p class="semana-nota">El token nuevo reemplaza al anterior: tendrás que pegarlo otra vez en el atajo.</p>
+    <form method="post" action="{% url 'revocar_token_salud' %}">
+      {% csrf_token %}
+      <button type="submit" class="boton-texto peligro">Desconectar Apple Salud</button>
+    </form>
+  {% endif %}
+</section>

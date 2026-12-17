@@ -297,3 +297,22 @@ def resumen_por_periodo(dias, periodo):
             "pasos_promedio": _promedio(pasos),
         })
     return resumen
+
+
+def hace_cuanto(momento, ahora):
+    """Cuánto pasó desde `momento`, corto: "hace un momento", "hace 5 min",
+    "hace 2 h", "ayer a las 21:04" o "el 3 de diciembre".
+
+    Los dos datetimes en hora local; el formato de fecha lo pone el llamador
+    solo en el último caso (devuelve None para que use su propio formato).
+    """
+    segundos = (ahora - momento).total_seconds()
+    if segundos < 60:
+        return "hace un momento"
+    if segundos < 3600:
+        return f"hace {int(segundos // 60)} min"
+    if momento.date() == ahora.date():
+        return f"hace {int(segundos // 3600)} h"
+    if momento.date() == ahora.date() - timedelta(days=1):
+        return f"ayer a las {momento:%H:%M}"
+    return None
