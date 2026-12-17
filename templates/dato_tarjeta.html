@@ -1,5 +1,5 @@
 <div class="campo dato-tarjeta {{ clase }}">
-  <label for="{{ campo.id_for_label }}"><span class="dato-icono">{% include icono %}</span>{{ campo.label }}{% if unidad %}<span class="solo-lector"> ({{ unidad }})</span>{% endif %}{% if origen == "salud" %}<span class="dato-origen dato-origen-salud"><span class="solo-lector">, </span>Salud</span>{% elif origen == "manual" %}<span class="dato-origen"><span class="solo-lector">, </span>A mano</span>{% endif %}</label>
+  <label for="{{ campo.id_for_label }}"><span class="dato-icono">{% include icono %}</span>{% if corta %}<span aria-hidden="true">{{ corta }}</span><span class="solo-lector">{{ campo.label }}</span>{% else %}{{ campo.label }}{% endif %}{% if unidad %}<span class="solo-lector"> ({{ unidad }})</span>{% endif %}{% if origen == "salud" %}<span class="dato-origen dato-origen-salud"><span class="solo-lector">, </span>Salud</span>{% elif origen == "manual" %}<span class="dato-origen"><span class="solo-lector">, </span>A mano</span>{% endif %}</label>
   {{ campo }}
   {% for e in campo.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
 </div>

@@ -426,7 +426,7 @@ class CaloriasObjetivoVistasTests(TestCase):
     def test_dia_sin_activas_no_marca_la_base(self):
         respuesta = self.client.get(reverse("dia", args=[self.hoy.isoformat()]))
         self.assertNotContains(respuesta, "Base ")
-        self.assertNotContains(respuesta, "activas</span>")
+        self.assertNotRegex(respuesta.content.decode(), r"\+[0-9.]+ activas")
 
     def test_dia_sin_datos_del_perfil_invita_a_completarlo(self):
         perfil = self.usuario.perfil
