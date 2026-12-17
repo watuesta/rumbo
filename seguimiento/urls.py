@@ -14,5 +14,7 @@ urlpatterns = [
     path("graficas/", views.graficas, name="graficas"),
     path("graficas/reporte/", views.reporte, name="reporte"),
     path("perfil/", views.perfil, name="perfil"),
+    path("perfil/salud/token/", views.generar_token_salud, name="generar_token_salud"),
+    path("perfil/salud/desconectar/", views.revocar_token_salud, name="revocar_token_salud"),
     path("perfil/contrasena/", views.CambiarContrasena.as_view(), name="cambiar_contrasena"),
 ]
