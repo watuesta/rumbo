@@ -28,6 +28,11 @@ alimentación y pasos, con gráficas. Se comparte con otra persona (mi hermana).
   les pasan dicts.
 - `seguimiento/reportes.py` arma las tablas de los reportes descargables y las
   escribe en CSV o Excel (openpyxl); la vista `reporte` le pasa los datos.
+- `seguimiento/salud.py` tiene la lógica de la sincronización con Apple Salud
+  (tokens hasheados, lectura de cifras, qué se reemplaza y qué se respeta). La
+  vista `api_salud` (`POST /api/salud/`, sin sesión y sin CSRF) autentica con
+  `Authorization: Bearer`. `origen_pasos`/`origen_activas` marcan lo corregido
+  a mano para que la sincronización no lo pise.
 - Las vistas usan `perfil_requerido`, que exige login y un perfil creado.
   Toda consulta filtra por `usuario=request.user`.
 - Plantillas de Django sin frameworks: `templates/` (base, login) y

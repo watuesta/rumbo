@@ -54,7 +54,10 @@ has avanzado hacia tu meta.
   anotaron otro día se clasificaron por orden: la primera de ese día como
   desayuno, la segunda como almuerzo y las demás como cena. Las calorías activas
   (ejercicio, movimiento) se suman al objetivo de ese día. Peso y medidas
-  aceptan coma o punto decimal.
+  aceptan coma o punto decimal. Si conectaste Apple Salud, las tarjetas de
+  pasos y calorías activas dicen **Salud** cuando la cifra llegó del atajo y
+  **A mano** cuando la corregiste tú (ver [Sincronizar con Apple
+  Salud](#sincronizar-con-apple-salud)).
 - **Historial.** Los días registrados, agrupados por semana (de lunes a
   domingo) con el promedio de calorías y de pasos de cada una. Cada día muestra
   sus calorías frente al objetivo con una barra (naranja y con el exceso si te
@@ -85,6 +88,8 @@ has avanzado hacia tu meta.
   en mujeres ni de 1.500 en hombres. También calcula la proteína mínima del día:
   1,2 g por kilo de tu último peso (lo recomendado en déficit para no perder
   músculo), con 1,6 g por kilo como referencia si entrenas fuerza.
+  Desde el perfil también conectas Apple Salud: creas, cambias o revocas el
+  token del atajo y ves cuándo fue la última sincronización.
 
 Otros detalles:
 
@@ -102,6 +107,63 @@ Otros detalles:
   para cambiarlo; recuerda tu elección.
 - **En español**, con hora de Colombia (America/Bogota), kilos y centímetros.
 - **Sesión de 90 días**, para no tener que entrar seguido.
+
+## Sincronizar con Apple Salud
+
+Un atajo del iPhone suma los pasos y las calorías activas del día en Salud y
+se los manda a Rumbo, que crea o actualiza ese día. Reemplaza los valores, no
+los suma, así que el atajo puede correr muchas veces sin duplicar nada. Lo que
+hayas corregido a mano en un día no se sobrescribe; para que Salud vuelva a
+llenarlo, borra el número y guarda el día. Los pasos y calorías activas anotados antes de
+esta función quedaron marcados como escritos a mano.
+
+### 1. Crear el token
+
+En **Perfil > Apple Salud**, pulsa **Crear token**. Cópialo en ese momento:
+Rumbo guarda solo su huella (SHA-256) y no lo vuelve a mostrar. **Crear token
+nuevo** reemplaza al anterior y **Desconectar Apple Salud** lo revoca. Cada
+persona tiene su propio token: el atajo es el mismo para las dos cuentas.
+
+### 2. El atajo «Sync Rumbo»
+
+1. **Buscar muestras de Salud**: tipo *Pasos*, fecha de inicio *es hoy*.
+2. **Calcular estadísticas**: *Suma* de las muestras. Llama a la variable `pasos`.
+3. **Buscar muestras de Salud**: tipo *Energía activa*, fecha de inicio *es hoy*.
+4. **Calcular estadísticas**: *Suma*. Llama a la variable `kcal`.
+5. **Formatear fecha**: fecha actual, formato personalizado `yyyy-MM-dd`.
+   Llama a la variable `fecha`.
+6. **Obtener contenido de URL**:
+   - URL: la **Dirección para el atajo** que muestra el perfil
+     (`https://rumbo.ejemplo.com/api/salud/`).
+   - Método: `POST`.
+   - Encabezado `Authorization` con el valor `Bearer <tu token>`.
+   - Cuerpo de la solicitud: *JSON* con `fecha` (texto), `pasos` y
+     `kcal_activas` (de tipo *Número*).
+
+Rumbo acepta decimales con punto o coma y los redondea; rechaza negativos,
+fechas futuras y cifras fuera de rango (más de 200.000 pasos o 5.000 kcal).
+Si un valor llega vacío (por ejemplo, un día sin energía activa), ese campo no
+se toca. La respuesta es un JSON con lo que quedó guardado y, en `respetados`,
+los campos que no cambió por estar corregidos a mano; si algo falla, trae
+`error` con el motivo.
+
+Los primeros días compara los pasos con los de la app Salud: si el iPhone y el
+reloj cuentan los mismos pasos, sumar todas las muestras puede duplicarlos. En
+ese caso filtra la búsqueda por una sola fuente (el reloj) o agrúpala por día.
+
+### 3. Que corra solo
+
+- **Atajos > Automatización > App**: elige una app que abras seguido, *Se
+  abre*, *Ejecutar inmediatamente* y el atajo «Sync Rumbo». Una hora fija
+  falla a veces si el iPhone está bloqueado.
+- La última sincronización del día puede quedarse corta (por ejemplo, a las
+  9 p. m.). Duplica el atajo como «Sync Rumbo ayer»: que las búsquedas cubran
+  solo el día de ayer (fecha de inicio *está entre* el comienzo de ayer y el de
+  hoy), que la fecha sea la de ayer (**Ajustar fecha**: restar 1 día antes de
+  formatearla) y ponle una automatización en la mañana.
+
+Las calorías activas que llegan de Salud se suman al objetivo del día igual
+que las que escribes a mano.
 
 ## Despliegue en Portainer
 
@@ -155,6 +217,9 @@ su cuenta.
 2. Destino: esquema `http`, IP `192.168.1.10`, puerto `8130`.
 3. En la pestaña **SSL**, pide un certificado de Let's Encrypt y activa
    **Force SSL**.
+
+El atajo de Apple Salud manda el token en el encabezado `Authorization`;
+Nginx Proxy Manager lo deja pasar sin configurar nada más.
 
 Entra siempre por `https://rumbo.ejemplo.com`. Con `DEBUG=False` las cookies
 solo viajan por HTTPS, así que el login no funciona si entras directo a
