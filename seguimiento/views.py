@@ -150,9 +150,15 @@ def dia(request, fecha):
         form = RegistroDiarioForm(request.POST, instance=registro)
         if form.is_valid():
             datos = {**form.cleaned_data, **cifras_tras_editar(guardado, mostradas, form.cleaned_data)}
-            # update_or_create evita un registro duplicado si se envía dos veces seguidas.
-            RegistroDiario.objects.update_or_create(usuario=request.user, fecha=fecha, defaults=datos)
-            messages.success(request, "Día guardado.")
+            if RegistroDiarioForm.vacio(datos):
+                # Sin ningún dato no queda una fila vacía en el historial; las comidas
+                # van aparte y no se tocan. Apple Salud la vuelve a crear al sincronizar.
+                RegistroDiario.objects.filter(usuario=request.user, fecha=fecha).delete()
+                messages.success(request, "Datos del día borrados.")
+            else:
+                # update_or_create evita un registro duplicado si se envía dos veces seguidas.
+                RegistroDiario.objects.update_or_create(usuario=request.user, fecha=fecha, defaults=datos)
+                messages.success(request, "Día guardado.")
             return redirect("dia", fecha=fecha.isoformat())
     else:
         form = RegistroDiarioForm(instance=registro)
