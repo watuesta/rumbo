@@ -41,3 +41,10 @@ def hace(momento):
         formato = r"j \d\e F" if local.year == ahora.year else r"j \d\e F \d\e Y"
         texto = f"el {date_format(local, formato).lower()}"
     return texto
+
+
+@register.filter
+def porcentaje(valor, total):
+    """Porcentaje entero de valor sobre total: {{ comidas|porcentaje:objetivo }}."""
+    resultado = calculos.porcentaje(valor, total)
+    return "" if resultado is None else resultado

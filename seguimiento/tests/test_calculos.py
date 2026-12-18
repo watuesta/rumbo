@@ -343,3 +343,25 @@ class SemanasDelHistorialTests(SimpleTestCase):
         semana = calculos.semanas_del_historial([self.dia(date(2026, 12, 8))])[0]
         self.assertIsNone(semana["promedio_kcal"])
         self.assertIsNone(semana["promedio_pasos"])
+
+
+class PorcentajeTests(SimpleTestCase):
+    def test_redondea_y_puede_pasar_de_100(self):
+        self.assertEqual(calculos.porcentaje(2107, 2147), 98)
+        self.assertEqual(calculos.porcentaje(1, 8), 13)  # 12,5 redondea hacia arriba
+        self.assertEqual(calculos.porcentaje(2877, 2147), 134)
+        self.assertEqual(calculos.porcentaje(Decimal("132.5"), 142), 93)
+        self.assertEqual(calculos.porcentaje(0, 2000), 0)
+
+    def test_sin_total_o_sin_valor_es_none(self):
+        self.assertIsNone(calculos.porcentaje(500, 0))
+        self.assertIsNone(calculos.porcentaje(500, None))
+        self.assertIsNone(calculos.porcentaje(None, 2000))
+
+    def test_cada_dia_de_la_semana_trae_su_porcentaje(self):
+        hoy = date(2026, 12, 17)  # jueves
+        lunes = date(2026, 12, 14)
+        semana = calculos.calorias_semana(2000, {lunes: 1500, hoy: 2680}, {hoy: 100}, hoy)
+        porcentajes = [d["porcentaje"] for d in semana["dias"]]
+        # Lunes 75 %, martes y miércoles sin comidas, hoy 2.680 de 2.100, el resto aún no llega.
+        self.assertEqual(porcentajes, [75, None, None, 128, None, None, None])
