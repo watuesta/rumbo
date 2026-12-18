@@ -34,6 +34,12 @@ class AccesoTests(TestCase):
         respuesta = self.client.get(reverse("inicio"))
         self.assertRedirects(respuesta, f"{reverse('entrar')}?next=/")
 
+    def test_boton_de_tema_empieza_en_automatico_con_tres_iconos(self):
+        respuesta = self.client.get(reverse("entrar"))
+        self.assertContains(respuesta, 'data-modo="auto"')
+        for icono in ("icono-auto", "icono-claro", "icono-oscuro"):
+            self.assertContains(respuesta, f'class="{icono}"')
+
     def test_sin_perfil_pide_crearlo(self):
         self.client.force_login(User.objects.create_user("nuevo"))
         self.assertRedirects(self.client.get(reverse("inicio")), reverse("perfil"))

@@ -139,6 +139,17 @@ h2 {
   cursor: pointer;
 }
 
+/* Solo se ve el ícono del modo activo: automático, claro u oscuro. */
+.boton-tema svg {
+  display: none;
+}
+
+.boton-tema[data-modo="auto"] .icono-auto,
+.boton-tema[data-modo="light"] .icono-claro,
+.boton-tema[data-modo="dark"] .icono-oscuro {
+  display: block;
+}
+
 .contenido {
   max-width: 34rem;
   margin: 0 auto;

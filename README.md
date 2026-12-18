@@ -106,8 +106,10 @@ Otros detalles:
   registrando.
 - **También en el computador.** En pantallas anchas el menú pasa a una barra
   lateral a la izquierda y las páginas se reparten en columnas.
-- **Modo claro y oscuro.** Sigue la configuración del teléfono y tiene un botón
-  para cambiarlo; recuerda tu elección.
+- **Modo claro y oscuro.** Por defecto sigue la configuración del teléfono o
+  del computador, y cambia sola cuando el sistema pasa de claro a oscuro. El
+  botón de arriba alterna entre Automático, Claro y Oscuro; si eliges Claro u
+  Oscuro, lo recuerda en ese dispositivo hasta que vuelvas a Automático.
 - **En español**, con hora de Colombia (America/Bogota), kilos y centímetros.
 - **Sesión de 90 días**, para no tener que entrar seguido.
 
