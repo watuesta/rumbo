@@ -127,6 +127,18 @@ class DiaTests(TestCase):
         self.assertEqual(respuesta.context["total_proteina"], 0)
         self.assertContains(respuesta, "Faltan 108 g para el mínimo.")
 
+    def test_dia_muestra_el_porcentaje_de_proteina_del_ideal(self):
+        # Mínimo 108 g e ideal 144 g con 90 kg: 72 g es el 50 % del ideal, aún bajo el mínimo.
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=500,
+                              proteina=Decimal("72"))
+        respuesta = self.client.get(self.url)
+        self.assertContains(
+            respuesta,
+            '<span class="resumen-meta resumen-meta-neutra"><span class="resumen-porcentaje">50<small>%</small></span>'
+            '<span class="resumen-detalle">del ideal</span></span>',
+            html=True,
+        )
+
     def test_guardar_dos_veces_edita_el_mismo_registro(self):
         self.client.post(self.url, {"peso": "88"})
         self.client.post(self.url, {"peso": "88", "pasos": "7000"})
@@ -748,13 +760,27 @@ class CaloriasSemanaVistasTests(TestCase):
         respuesta = self.client.get(reverse("inicio"))
         self.assertEqual(respuesta.context["pasos_hoy"], 5300)
         self.assertContains(respuesta, "5.300<small>pasos</small>")
-        self.assertContains(respuesta, '<span class="resumen-total">de 8.000</span>', html=True)
+        # 5.300 de 8.000 es el 66 %.
+        self.assertContains(respuesta, '<span class="resumen-porcentaje">66<small>%</small></span>', html=True)
+        self.assertContains(respuesta, '<span class="resumen-detalle">de 8.000</span>', html=True)
 
-    def test_pasos_del_dia_en_la_meta_marcan_el_logro(self):
-        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, pasos=8000)
+    def test_pasos_sobre_la_meta_pasan_de_100(self):
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, pasos=10_000)
         respuesta = self.client.get(reverse("inicio"))
-        self.assertNotContains(respuesta, '<span class="resumen-total">de 8.000</span>', html=True)
-        self.assertContains(respuesta, "\n          Meta\n")
+        self.assertContains(respuesta, '<span class="resumen-porcentaje">125<small>%</small></span>', html=True)
+
+    def test_porcentajes_de_la_semana(self):
+        objetivo = completar_perfil(self.usuario)
+        Comida.objects.create(tipo=Comida.Tipo.ALMUERZO, usuario=self.usuario, fecha=self.hoy, calorias=objetivo)
+        RegistroDiario.objects.create(usuario=self.usuario, fecha=self.hoy, pasos=4200)
+        respuesta = self.client.get(reverse("inicio"))
+        semana = respuesta.context["semana"]
+        # La barra de hoy va llena (100 %) y con el número dentro.
+        self.assertContains(respuesta, '<span class="semana-porcentaje semana-porcentaje-dentro" aria-hidden="true">100%</span>', html=True)
+        kcal = calculos.porcentaje(semana["consumidas"], semana["presupuesto"])
+        self.assertContains(respuesta, f'<span class="semana-metrica-porcentaje">{kcal}%</span>', html=True)
+        # 4.200 de 56.000 pasos es el 8 %.
+        self.assertContains(respuesta, '<span class="semana-metrica-porcentaje">8%</span>', html=True)
 
     def test_sin_pasos_hoy_muestra_cero(self):
         self.assertContains(self.client.get(reverse("inicio")), "0<small>pasos</small>")

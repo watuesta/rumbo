@@ -5,7 +5,7 @@ se prueban sin fixtures.
 """
 
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 # Fecha más antigua que se puede registrar o pedir en un reporte.
 PRIMERA_FECHA = date(2000, 1, 1)
@@ -109,6 +109,16 @@ def calorias_objetivo(sexo, peso, altura_cm, edad):
     }
 
 
+def porcentaje(valor, total):
+    """Cuánto es `valor` de `total`, en porcentaje entero (puede pasar de 100).
+
+    None si no hay total con qué comparar.
+    """
+    if not total or valor is None:
+        return None
+    return int((Decimal(valor) * 100 / Decimal(total)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
 def objetivo_del_dia(objetivo, calorias_activas):
     """Las calorías activas del día (ejercicio, movimiento) se suman al objetivo."""
     return objetivo + (calorias_activas or 0)
@@ -151,6 +161,7 @@ def calorias_semana(objetivo, calorias_por_fecha, activas_por_fecha, hoy, minimo
             "kcal": kcal,
             "objetivo": objetivo_dia,
             "cuando": "pasado" if fecha < hoy else "hoy" if fecha == hoy else "futuro",
+            "porcentaje": porcentaje(kcal, objetivo_dia),
             "pasado_del_objetivo": kcal is not None and kcal > objetivo_dia,
         })
     return {

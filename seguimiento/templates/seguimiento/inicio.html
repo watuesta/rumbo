@@ -38,14 +38,10 @@
   <div class="resumen-fila" style="--uso: {% widthratio pasos_hoy perfil.meta_pasos 100 %}%">
     <p class="resumen-cabeza">
       <span class="resumen-cifra"><span class="resumen-icono">{% include "iconos/pasos.svg" %}</span>{{ pasos_hoy }}<small>pasos</small></span>
-      {% if pasos_hoy >= perfil.meta_pasos %}
-        <span class="logro">
-          <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Meta
-        </span>
-      {% else %}
-        <span class="resumen-total">de {{ perfil.meta_pasos }}</span>
-      {% endif %}
+      <span class="resumen-meta">
+        <span class="resumen-porcentaje">{{ pasos_hoy|porcentaje:perfil.meta_pasos }}<small>%</small></span>
+        <span class="resumen-detalle">de {{ perfil.meta_pasos }}</span>
+      </span>
     </p>
     <div class="avance" role="img" aria-label="{{ pasos_hoy }} de {{ perfil.meta_pasos }} pasos de la meta del día"></div>
     {% if perfil.token_salud_hash and perfil.ultima_sincronizacion %}
@@ -64,12 +60,21 @@
     <ol class="semana-barras">
       {% for d in semana.dias %}
         <li class="semana-dia-{{ d.cuando }}{% if d.pasado_del_objetivo %} semana-dia-pasado-del-objetivo{% endif %}"
-            style="--uso: {% if d.kcal %}{% widthratio d.kcal d.objetivo 100 %}{% else %}0{% endif %}%">
+            style="--uso: {{ d.porcentaje|default:0 }}%">
           {% if d.cuando == "futuro" %}
-            <span class="semana-barra" role="img" aria-label="{{ d.fecha|date:'l'|lower }}: todavía no llega"></span>
+            <span class="semana-barra" role="img" aria-label="{{ d.fecha|date:'l'|lower }}: todavía no llega">
+              <span class="semana-vacia" aria-hidden="true">–</span>
+            </span>
           {% else %}
             <a class="semana-barra" href="{% url 'dia' d.fecha.isoformat %}"
-               aria-label="{{ d.fecha|date:'l'|lower }}: {% if d.kcal %}{{ d.kcal }} de {{ d.objetivo }} kcal{% else %}sin comidas{% endif %}"></a>
+               aria-label="{{ d.fecha|date:'l'|lower }}: {% if d.kcal %}{{ d.kcal }} de {{ d.objetivo }} kcal, {{ d.porcentaje }} %{% else %}sin comidas{% endif %}">
+              {% if d.porcentaje is not None %}
+                {# Con poco relleno el número no cabe adentro y va encima. #}
+                <span class="semana-porcentaje{% if d.porcentaje >= 35 %} semana-porcentaje-dentro{% endif %}" aria-hidden="true">{{ d.porcentaje }}%</span>
+              {% else %}
+                <span class="semana-vacia" aria-hidden="true">–</span>
+              {% endif %}
+            </a>
           {% endif %}
           <span class="semana-letra" aria-hidden="true">{{ d.fecha|date:"D"|first }}</span>
         </li>
@@ -78,11 +83,26 @@
   {% endif %}
 
   <div class="semana-pie">
-    {% if semana %}<span class="semana-kcal">{% include "iconos/calorias.svg" %}<strong>{{ semana.consumidas }}</strong> de {{ semana.presupuesto }} kcal</span>{% endif %}
-    <span class="semana-pasos">
-      {% include "iconos/pasos.svg" %}
-      <strong>{{ pasos_semana }}</strong> / {{ meta_pasos_semana }}<span class="solo-lector"> pasos en la semana, frente a la meta semanal</span>
-    </span>
+    {% if semana %}
+      {% with pct=semana.consumidas|porcentaje:semana.presupuesto %}
+        <div class="semana-metrica{% if semana.restan < 0 %} semana-metrica-pasada{% endif %}" style="--uso: {{ pct|default:0 }}%">
+          <p class="semana-metrica-cabeza">
+            <span class="semana-kcal">{% include "iconos/calorias.svg" %}<strong>{{ semana.consumidas }}</strong> / {{ semana.presupuesto }}<span class="solo-lector"> kcal en la semana, frente al presupuesto</span></span>
+            <span class="semana-metrica-porcentaje">{{ pct }}%</span>
+          </p>
+          <div class="avance avance-fino{% if semana.restan < 0 %} avance-pasado{% endif %}" aria-hidden="true"></div>
+        </div>
+      {% endwith %}
+    {% endif %}
+    {% with pct=pasos_semana|porcentaje:meta_pasos_semana %}
+      <div class="semana-metrica" style="--uso: {{ pct|default:0 }}%">
+        <p class="semana-metrica-cabeza">
+          <span class="semana-pasos">{% include "iconos/pasos.svg" %}<strong>{{ pasos_semana }}</strong> / {{ meta_pasos_semana }}<span class="solo-lector"> pasos en la semana, frente a la meta semanal</span></span>
+          <span class="semana-metrica-porcentaje">{{ pct }}%</span>
+        </p>
+        <div class="avance avance-fino" aria-hidden="true"></div>
+      </div>
+    {% endwith %}
   </div>
 
   {% if semana %}
