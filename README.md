@@ -17,11 +17,14 @@ has avanzado hacia tu meta.
   porcentaje recorrido y los kilos que faltan. **Hoy**: la misma tarjeta de
   calorías y proteína que ves en el día (lo que te queda del objetivo, la base
   y las activas, y la proteína frente al mínimo y al ideal), más los pasos de
-  hoy frente a tu meta diaria. **Esta semana**:
-  una barra por día de lunes a domingo con sus calorías frente al objetivo de
-  ese día (naranja si te pasaste), lo consumido frente al presupuesto semanal y
-  los pasos acumulados de la semana frente a tu meta semanal (la meta diaria
-  del perfil por siete).
+  hoy frente a tu meta diaria. Cada fila muestra a la derecha cuánto llevas en
+  porcentaje: de las calorías del objetivo (naranja si te pasaste), de la
+  proteína ideal y de la meta de pasos. **Esta semana**: una barra por día de
+  lunes a domingo con el porcentaje de sus calorías frente al objetivo de ese
+  día (naranja si te pasaste; los días sin comidas y los que no han llegado
+  muestran una raya), y debajo lo consumido frente al presupuesto semanal y los
+  pasos acumulados frente a tu meta semanal (la meta diaria del perfil por
+  siete), cada uno con su porcentaje y una barra.
 - **Esta semana.** El presupuesto semanal de calorías suma el objetivo de hoy,
   de los días que faltan y de los días pasados en los que anotaste comidas: un
   día sin anotar no cuenta como margen, y la app lo avisa. La tarjeta dice
